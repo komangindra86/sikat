@@ -59,7 +59,7 @@
       {{with $p.Err "reporter_department_id"}}<p class="error-text">{{.}}</p>{{end}}
     </div>
     {{if eq $t.Type "ROOM"}}{{if $d.Assets}}
-    <div>
+    <div data-ask-field="asset">
       <label class="label" for="asset_id">Perangkat yang bermasalah</label>
       <select class="input {{if $p.Err "asset_id"}}input-error{{end}}" id="asset_id" name="asset_id">
         <option value="">Tidak tahu / tidak ada di daftar</option>
@@ -97,7 +97,7 @@
         </a>
         {{else}}
         <label class="choice">
-          <input type="radio" name="ticket_category_id" value="{{.ID}}" class="sr-only" {{if eq (printf "%d" .ID) (index $d.Form "ticket_category_id")}}checked{{end}}>
+          <input type="radio" name="ticket_category_id" value="{{.ID}}" class="sr-only" data-ask="{{.Ask.Fields}}" {{if eq (printf "%d" .ID) (index $d.Form "ticket_category_id")}}checked{{end}}>
           <span class="block font-bold text-foreground">{{.Name}}</span>
           {{if .HelpText.Valid}}<span class="block text-xs text-muted-foreground">{{.HelpText.String}}</span>{{end}}
         </label>
@@ -110,13 +110,13 @@
   </fieldset>
 
   <div class="card card-body">
-    <label class="label" for="description">Ceritakan kendalanya <span class="text-bad" aria-hidden="true">*</span></label>
-    <textarea class="input {{if $p.Err "description"}}input-error{{end}}" id="description" name="description" rows="4" maxlength="2000" placeholder="Contoh: komputer mati sejak tadi pagi, sudah dicoba dinyalakan ulang" required>{{index $d.Form "description"}}</textarea>
+    <label class="label" for="description"><span data-ask-text="impact" data-text-off="Jelaskan permintaannya">Ceritakan kendalanya</span> <span class="text-bad" aria-hidden="true">*</span></label>
+    <textarea class="input {{if $p.Err "description"}}input-error{{end}}" id="description" name="description" rows="4" maxlength="2000" placeholder="Contoh: komputer mati sejak tadi pagi, sudah dicoba dinyalakan ulang" data-ask-placeholder="impact" data-placeholder-off="Tuliskan yang dibutuhkan, misalnya tanggal, jam, dan nama kegiatan" required>{{index $d.Form "description"}}</textarea>
     <p class="help">Jangan menuliskan nama pasien, nomor rekam medis, atau diagnosis.</p>
     {{with $p.Err "description"}}<p class="error-text">{{.}}</p>{{end}}
   </div>
 
-  <fieldset class="card card-body">
+  <fieldset class="card card-body" data-ask-field="impact">
     <legend class="label text-base">Apakah pelayanan terganggu? <span class="text-bad" aria-hidden="true">*</span></legend>
     <div class="mt-1 grid gap-2">
       {{template "choice" (dict "Name" "impact_level" "Value" "0" "Label" "Tidak mengganggu" "Help" "Pelayanan tetap berjalan normal" "Cur" (index $d.Form "impact_level"))}}
@@ -126,7 +126,7 @@
     {{with $p.Err "impact_level"}}<p class="error-text">{{.}}</p>{{end}}
   </fieldset>
 
-  <fieldset class="card card-body">
+  <fieldset class="card card-body" data-ask-field="impact">
     <legend class="label text-base">Siapa saja yang terdampak? <span class="text-bad" aria-hidden="true">*</span></legend>
     <div class="mt-1 grid grid-cols-2 gap-2">
       {{template "choice" (dict "Name" "affected_scope" "Value" "1" "Label" "Saya sendiri" "Cur" (index $d.Form "affected_scope"))}}
@@ -137,8 +137,8 @@
     {{with $p.Err "affected_scope"}}<p class="error-text">{{.}}</p>{{end}}
   </fieldset>
 
-  <div class="card card-body space-y-4">
-    <fieldset>
+  <div class="card card-body space-y-4" data-ask-field="replacement since">
+    <fieldset data-ask-field="replacement">
       <legend class="label">Ada perangkat lain yang bisa dipakai sementara?</legend>
       <div class="mt-1 grid grid-cols-3 gap-2">
         {{template "choice" (dict "Name" "replacement_available" "Value" "YES" "Label" "Ada" "Cur" (index $d.Form "replacement_available"))}}
@@ -146,7 +146,7 @@
         {{template "choice" (dict "Name" "replacement_available" "Value" "UNKNOWN" "Label" "Tidak tahu" "Cur" (index $d.Form "replacement_available"))}}
       </div>
     </fieldset>
-    <div>
+    <div data-ask-field="since">
       <label class="label" for="incident_started">Sejak kapan?</label>
       <select class="input" id="incident_started" name="incident_started">
         {{range $d.Incident}}<option value="{{.Value}}" {{if eq .Value (index $d.Form "incident_started")}}selected{{end}}>{{.Label}}</option>{{end}}
@@ -154,7 +154,7 @@
     </div>
   </div>
 
-  <div class="card card-body">
+  <div class="card card-body" data-ask-field="photo">
     <label class="label" for="photos">Foto (opsional, maks {{$d.MaxFiles}})</label>
     <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{$d.MaxFiles}}">
     <div class="mt-2 grid grid-cols-3 gap-2" data-photo-preview></div>

@@ -268,7 +268,8 @@ func (h *Handler) newForm(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	u := reqctx.UserFrom(ctx)
-	d, form, errs := ParseCommon(r.PostFormValue, h.Service.clock.Now())
+	ask := h.Service.AskFromForm(ctx, r.PostFormValue)
+	d, form, errs := ParseCommon(r.PostFormValue, h.Service.clock.Now(), ask)
 	ParseStaffLocation(r.PostFormValue, &d, form, errs)
 	d.CreatedBy = u.ID
 	claimNow := r.PostFormValue("claim_now") == "1" && u.Has(rbac.PermTicketClaim)
@@ -278,13 +279,18 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 	maxFiles := h.Settings.Int(ctx, settings.KeyUploadMaxFiles)
 	maxBytes := int64(h.Settings.Int(ctx, settings.KeyUploadMaxMB)) << 20
-	photos, photoErr, err := parsePhotos(r, maxFiles, maxBytes)
-	if err != nil {
-		h.Renderer.ServerError(w, r, err)
-		return
-	}
-	if photoErr != "" {
-		errs["photos"] = photoErr
+	var photos []Photo
+	if ask.Photo { // jenis yang tidak meminta foto: lampiran diabaikan
+		var photoErr string
+		var err error
+		photos, photoErr, err = parsePhotos(r, maxFiles, maxBytes)
+		if err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+		if photoErr != "" {
+			errs["photos"] = photoErr
+		}
 	}
 	if len(errs) > 0 {
 		h.renderNew(w, r, http.StatusUnprocessableEntity, form, errs)

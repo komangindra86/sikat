@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"sikat/internal/sla"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -248,6 +249,35 @@ type Category struct {
 	// ProposalKind terisi (DEVICE/SYSTEM) = di form lapor publik pilihan ini membuka
 	// form kajian kebutuhan, bukan membuat tiket.
 	ProposalKind sql.NullString
+	// Ask: pertanyaan form yang berkaitan dengan jenis ini.
+	Ask Ask
+}
+
+// Ask menandai pertanyaan form lapor yang ditanyakan untuk satu jenis gangguan.
+// Pertanyaan yang tidak ditanyakan disembunyikan di form dan nilainya diabaikan server.
+type Ask struct {
+	Impact      bool // dampak pelayanan & siapa yang terdampak (false = permintaan layanan)
+	Replacement bool // perangkat pengganti
+	Since       bool // sejak kapan
+	Asset       bool // perangkat yang bermasalah
+	Photo       bool // foto
+}
+
+// AskAll menanyakan semua pertanyaan (jenis tidak dikenal / belum dipilih).
+var AskAll = Ask{Impact: true, Replacement: true, Since: true, Asset: true, Photo: true}
+
+// Fields adalah daftar kode pertanyaan untuk atribut data-ask di form ("impact since ...").
+func (a Ask) Fields() string {
+	var out []string
+	for _, f := range []struct {
+		on   bool
+		code string
+	}{{a.Impact, "impact"}, {a.Replacement, "replacement"}, {a.Since, "since"}, {a.Asset, "asset"}, {a.Photo, "photo"}} {
+		if f.on {
+			out = append(out, f.code)
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // Option adalah pilihan select umum.

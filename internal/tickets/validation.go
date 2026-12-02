@@ -52,7 +52,11 @@ func parseID(s string) (int64, bool) {
 
 // ParseCommon membaca isian yang sama untuk pengajuan publik dan oleh petugas.
 // Lokasi (unit/ruangan/perangkat) diisi pemanggil.
-func ParseCommon(get func(string) string, now time.Time) (Draft, map[string]string, map[string]string) {
+//
+// ask menentukan pertanyaan yang berlaku untuk jenis gangguan terpilih; pertanyaan yang
+// tidak ditanyakan diabaikan dan diisi nilai netral (dampak 0, terdampak 1, pengganti
+// tidak tahu, waktu kejadian kosong, tanpa perangkat).
+func ParseCommon(get func(string) string, now time.Time, ask Ask) (Draft, map[string]string, map[string]string) {
 	errs := map[string]string{}
 	form := map[string]string{}
 	val := func(k string) string {
@@ -97,7 +101,10 @@ func ParseCommon(get func(string) string, now time.Time) (Draft, map[string]stri
 		errs["description"] = "Keterangan maksimal 2000 karakter."
 	}
 
-	if v := val("impact_level"); v == "" {
+	if !ask.Impact {
+		d.Impact, d.Scope = 0, 1 // permintaan layanan: tidak mengganggu, satu orang
+		form["impact_level"], form["affected_scope"] = "", ""
+	} else if v := val("impact_level"); v == "" {
 		errs["impact_level"] = "Pilih dampak terhadap pelayanan."
 	} else if n, err := strconv.Atoi(v); err != nil || n < 0 || n > 2 {
 		errs["impact_level"] = "Pilihan tidak valid."
@@ -105,7 +112,9 @@ func ParseCommon(get func(string) string, now time.Time) (Draft, map[string]stri
 		d.Impact = n
 	}
 
-	if v := val("affected_scope"); v == "" {
+	if !ask.Impact {
+		// sudah diisi di atas
+	} else if v := val("affected_scope"); v == "" {
 		errs["affected_scope"] = "Pilih siapa saja yang terdampak."
 	} else if n, err := strconv.Atoi(v); err != nil || n < 1 || n > 4 {
 		errs["affected_scope"] = "Pilihan tidak valid."
@@ -114,6 +123,9 @@ func ParseCommon(get func(string) string, now time.Time) (Draft, map[string]stri
 	}
 
 	d.Replacement = val("replacement_available")
+	if !ask.Replacement {
+		d.Replacement = ""
+	}
 	switch d.Replacement {
 	case "":
 		d.Replacement = priority.ReplacementUnknown
@@ -123,13 +135,17 @@ func ParseCommon(get func(string) string, now time.Time) (Draft, map[string]stri
 		errs["replacement_available"] = "Pilihan tidak valid."
 	}
 
-	if t, ok := incidentTime(val("incident_started"), now); ok {
+	if !ask.Since {
+		form["incident_started"] = ""
+	} else if t, ok := incidentTime(val("incident_started"), now); ok {
 		d.IncidentStartedAt = t
 	} else {
 		errs["incident_started"] = "Pilihan tidak valid."
 	}
 
-	if id, ok := parseID(val("asset_id")); ok {
+	if !ask.Asset {
+		form["asset_id"] = ""
+	} else if id, ok := parseID(val("asset_id")); ok {
 		d.AssetID = id
 	} else {
 		errs["asset_id"] = "Pilihan perangkat tidak valid."

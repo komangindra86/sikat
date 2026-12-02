@@ -81,6 +81,9 @@ SIKAT_SIMRS_PEGAWAI_URL=https://app.balimandarahospital.com/service/emr/dropdown
 SIKAT_SIMRS_TOKEN=<token SIMRS, sama dengan BALI_MANDARA_TOKEN di CSSD>
 SIKAT_SIMRS_COOKIE=<cookie SIMRS bila diperlukan, sama dengan BALI_MANDARA_COOKIE>
 SIKAT_SIMRS_TIMEOUT_SECONDS=30
+# Master ruangan dari SIMRS (token & cookie di atas). Setelah aktif, petakan
+# departemen SIMRS ke unit di Master Data › Ruangan › Ruangan dari SIMRS.
+SIKAT_SIMRS_RUANG_URL=https://app.balimandarahospital.com/service/sysadmin/get-ruang
 ```
 
 Daftar disimpan di memori 1 jam; bila SIMRS gangguan, daftar terakhir tetap dipakai.

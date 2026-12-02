@@ -204,6 +204,10 @@ func TestScheduledSyncRetriesAndLogs(t *testing.T) {
 	ctx := context.Background()
 	svc := integration.NewService(f.db, f.clk, nil)
 	admin := testutil.CreateUser(t, f.db, "admin", "ADMIN", "password-admin-123", false)
+	// Migrasi 00022 menjadikan ruangan bersumber SIMRS; tes ini hanya memakai unit.
+	if _, err := f.db.Exec(`UPDATE integration_configs SET provider = 'LOCAL', is_enabled = FALSE, schedule_minutes = NULL WHERE entity_type = 'ROOM'`); err != nil {
+		t.Fatal(err)
+	}
 
 	// Tanpa adapter: tidak bisa memilih SIMRS (tidak ada integrasi palsu); sinkron lokal = no-op jujur.
 	if err := svc.SetProvider(ctx, admin, integration.EntityDepartment, integration.ProviderSimrsAPI, 60, ""); err == nil {

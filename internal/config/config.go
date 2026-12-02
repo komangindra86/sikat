@@ -39,9 +39,11 @@ type Config struct {
 	// API SIMRS (sama dengan aplikasi CSSD): daftar pegawai untuk saran nama pelapor.
 	// URL atau token kosong = saran nama nonaktif; nama pelapor tetap diisi bebas.
 	SimrsPegawaiURL string
-	SimrsToken      string
-	SimrsCookie     string
-	SimrsTimeout    time.Duration
+	// SimrsRuangURL: API daftar ruangan SIMRS (sysadmin/get-ruang); kosong = ruangan dikelola manual.
+	SimrsRuangURL string
+	SimrsToken    string
+	SimrsCookie   string
+	SimrsTimeout  time.Duration
 }
 
 // IsProduction bernilai true bila SIKAT_ENV=production.
@@ -151,6 +153,12 @@ func FromEnv(get func(string) string) (Config, error) {
 	}
 
 	cfg.SimrsPegawaiURL = strings.TrimSpace(get("SIKAT_SIMRS_PEGAWAI_URL"))
+	cfg.SimrsRuangURL = strings.TrimSpace(get("SIKAT_SIMRS_RUANG_URL"))
+	if cfg.SimrsRuangURL != "" {
+		if su, err := url.Parse(cfg.SimrsRuangURL); err != nil || (su.Scheme != "http" && su.Scheme != "https") || su.Host == "" {
+			errs = append(errs, "SIKAT_SIMRS_RUANG_URL harus URL lengkap http(s)://")
+		}
+	}
 	cfg.SimrsToken = strings.TrimSpace(get("SIKAT_SIMRS_TOKEN"))
 	cfg.SimrsCookie = strings.TrimSpace(get("SIKAT_SIMRS_COOKIE"))
 	if cfg.SimrsPegawaiURL != "" {

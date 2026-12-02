@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,6 +25,7 @@ const (
 	ActError      = "ERROR"
 	ActDeactivate = "DEACTIVATE"
 	ActMissing    = "MISSING" // tidak ada di sumber; perangkat tidak diubah
+	ActSkip       = "SKIP"    // sengaja tidak diambil (mis. departemen SIMRS belum dipetakan)
 )
 
 // RowResult adalah hasil satu baris.
@@ -38,7 +40,9 @@ type RowResult struct {
 // Result adalah ringkasan penerapan satu batch.
 type Result struct {
 	Total, Inserted, Updated, Unchanged, Conflicts, Failed, Deactivated int
-	Rows                                                                []RowResult
+	// Skipped: baris yang sengaja tidak diambil (tidak dihitung gagal).
+	Skipped int
+	Rows    []RowResult
 }
 
 func (r *Result) add(rr RowResult) {
@@ -55,6 +59,8 @@ func (r *Result) add(rr RowResult) {
 		r.Failed++
 	case ActDeactivate, ActMissing:
 		r.Deactivated++
+	case ActSkip:
+		r.Skipped++
 	}
 	r.Rows = append(r.Rows, rr)
 }
@@ -82,6 +88,9 @@ type input struct {
 	Cols       []string
 	Vals       []any
 	Err        string
+	// Skip: alasan baris tidak diambil (bukan kesalahan). Data yang pernah diambil
+	// lalu dilewati dinonaktifkan oleh MarkMissing.
+	Skip string
 }
 
 func (in input) hash() []byte {
@@ -141,6 +150,8 @@ func Apply(ctx context.Context, db *sql.DB, b Batch, o Options, now time.Time) (
 		res.Total++
 		rr := RowResult{Row: in.Row, ExternalID: in.ExternalID, Label: in.Label}
 		switch {
+		case in.Skip != "":
+			rr.Action, rr.Message = ActSkip, in.Skip
 		case in.Err != "":
 			rr.Action, rr.Message = ActError, in.Err
 		case seen[in.ExternalID]:
@@ -479,6 +490,26 @@ func prepare(ctx context.Context, tx *sql.Tx, b Batch, source string) ([]input, 
 			checkLen(&errs, "Kode", r.Code, 30)
 			checkLen(&errs, "Nama", r.Name, 150)
 			checkLen(&errs, "Lokasi", r.LocationNote, 150)
+			if source == SourceSimrs {
+				// Unit dari pemetaan manual departemen SIMRS; gedung/lantai dan layanan
+				// kritis tetap diatur di SIKAT (tidak ikut disinkronkan).
+				dept, ok, err := resolveSimrsDepartment(ctx, tx, r.DepartmentRef)
+				if err != nil {
+					return nil, err
+				}
+				// Belum terpetakan → ditautkan ke ruangan LOKAL bernama sama di unit yang sama
+				// (QR ruangan & riwayat tiket tetap), lalu kode dan sumbernya mengikuti SIMRS.
+				// Ruangan yang sudah milik SIMRS tidak diambil alih ruangan SIMRS lain.
+				in := input{Row: r.Row, ExternalID: r.ExternalID, Label: r.Name,
+					NatCol: "CONCAT(department_id, '|', name, '|', source)", NatVal: strconv.FormatInt(dept, 10) + "|" + r.Name + "|LOCAL",
+					Cols: []string{"department_id", "code", "name", "is_active"},
+					Vals: []any{dept, strings.ToUpper(r.Code), r.Name, r.Active}, Err: strings.Join(errs, "; ")}
+				if !ok {
+					in.Skip = "Departemen SIMRS " + r.DepartmentRef + " belum dipetakan ke unit SIKAT"
+				}
+				out = append(out, in)
+				continue
+			}
 			dept, ok, err := resolveRef(ctx, tx, source, EntityDepartment, "departments", "code", r.DepartmentRef)
 			if err != nil {
 				return nil, err

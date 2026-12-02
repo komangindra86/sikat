@@ -8,9 +8,15 @@
   <a href="/app/integrations/logs" class="btn btn-secondary shrink-0"><span class="icon h-4 w-4">{{template "icon" "list"}}</span>Log sinkronisasi</a>
 </div>
 
+{{if (index $d.Entities 0).APIAvailable}}
+<div class="flash flash-info mt-5">
+  <span class="flex-1"><strong class="font-bold">Ruangan diambil dari API SIMRS.</strong> Atur unit untuk setiap departemen SIMRS di <a href="/app/integrations/simrs-ruangan">Ruangan dari SIMRS</a>. Unit dan perangkat tetap dikelola lokal atau lewat impor CSV di bawah.</span>
+</div>
+{{else}}
 <div class="flash flash-info mt-5">
   <span class="flex-1"><strong class="font-bold">SIMRS belum terhubung.</strong> Adapter SIMRS (REST API atau database read-only) dibuat setelah spesifikasi koneksi dari tim SIMRS tersedia, lihat <code>docs/INTEGRATION.md</code>. Aplikasi berjalan penuh dengan master data lokal; untuk memasukkan data massal gunakan impor CSV di bawah.</span>
 </div>
+{{end}}
 
 <section class="mt-6" aria-labelledby="sumber-data">
   <h2 id="sumber-data" class="section-title mb-2.5">Sumber data</h2>

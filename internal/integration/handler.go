@@ -17,6 +17,8 @@ import (
 type Handler struct {
 	Service  *Service
 	Renderer *web.Renderer
+	// Ruang: API ruangan SIMRS untuk halaman pemetaan departemen (nil = belum dikonfigurasi).
+	Ruang SimrsRoomSource
 }
 
 // Routes mendaftarkan rute.
@@ -31,6 +33,8 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/logs/{id}", h.logDetail)
 	r.Post("/config/{entity}", h.config)
 	r.Post("/sync/{entity}", h.sync)
+	r.Get("/simrs-ruangan", h.simrsRooms)
+	r.Post("/simrs-ruangan", h.saveSimrsRooms)
 }
 
 // EntityInfo menjelaskan entitas untuk halaman.

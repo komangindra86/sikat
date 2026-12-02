@@ -188,14 +188,15 @@ func (h *PublicHandler) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	d, form, errs := ParseCommon(r.PostFormValue, h.Service.clock.Now())
+	ask := h.Service.AskFromForm(ctx, r.PostFormValue)
+	d, form, errs := ParseCommon(r.PostFormValue, h.Service.clock.Now(), ask)
 	d.Channel = ChannelQR
 	d.QRCodeID = t.QRID
 	d.DepartmentID = t.DepartmentID.Int64
 	d.RoomID = t.RoomID.Int64
 	switch t.Type {
 	case qrcodes.TypeAsset:
-		d.AssetID = t.AssetID.Int64 // perangkat dari QR, bukan dari form
+		d.AssetID = t.AssetID.Int64 // perangkat dari QR (lokasi pelapor), bukan dari form
 	case qrcodes.TypeGlobal:
 		parseReporterLocation(r.PostFormValue, &d, form, errs) // pelapor memilih lokasi sendiri
 	default:
@@ -204,13 +205,18 @@ func (h *PublicHandler) submit(w http.ResponseWriter, r *http.Request) {
 
 	maxFiles := h.Settings.Int(ctx, settings.KeyUploadMaxFiles)
 	maxBytes := int64(h.Settings.Int(ctx, settings.KeyUploadMaxMB)) << 20
-	photos, photoErr, err := parsePhotos(r, maxFiles, maxBytes)
-	if err != nil {
-		h.Renderer.ServerError(w, r, err)
-		return
-	}
-	if photoErr != "" {
-		errs["photos"] = photoErr
+	var photos []Photo
+	if ask.Photo { // jenis yang tidak meminta foto: lampiran diabaikan
+		var photoErr string
+		var err error
+		photos, photoErr, err = parsePhotos(r, maxFiles, maxBytes)
+		if err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+		if photoErr != "" {
+			errs["photos"] = photoErr
+		}
 	}
 	if len(errs) > 0 {
 		h.renderForm(w, r, http.StatusUnprocessableEntity, t, token, form, errs)

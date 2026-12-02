@@ -403,7 +403,8 @@ func (repository) options(ctx context.Context, db database.DBTX, q string, args 
 }
 
 func (repository) categories(ctx context.Context, db database.DBTX) ([]Category, error) {
-	rows, err := db.QueryContext(ctx, `SELECT tc.id, tc.name, tc.help_text, tc.it_category_id, ic.name, ic.is_triage, ic.reporter_help, tc.proposal_kind
+	rows, err := db.QueryContext(ctx, `SELECT tc.id, tc.name, tc.help_text, tc.it_category_id, ic.name, ic.is_triage, ic.reporter_help, tc.proposal_kind,
+		       tc.ask_impact, tc.ask_replacement, tc.ask_since, tc.ask_asset, tc.ask_photo
 		FROM ticket_categories tc JOIN it_categories ic ON ic.id = tc.it_category_id
 		WHERE tc.is_active = TRUE ORDER BY ic.is_triage, ic.sort_order, ic.name, tc.sort_order, tc.name`)
 	if err != nil {
@@ -413,7 +414,8 @@ func (repository) categories(ctx context.Context, db database.DBTX) ([]Category,
 	var out []Category
 	for rows.Next() {
 		var c Category
-		if err := rows.Scan(&c.ID, &c.Name, &c.HelpText, &c.ITCategoryID, &c.ITCategoryName, &c.IsTriage, &c.ITCategoryHelp, &c.ProposalKind); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.HelpText, &c.ITCategoryID, &c.ITCategoryName, &c.IsTriage, &c.ITCategoryHelp, &c.ProposalKind,
+			&c.Ask.Impact, &c.Ask.Replacement, &c.Ask.Since, &c.Ask.Asset, &c.Ask.Photo); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

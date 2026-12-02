@@ -62,6 +62,9 @@ type Field struct {
 	Expiry bool
 	// Auto: nilai dibuat sistem saat data dibuat dan tidak dapat diubah lewat form.
 	Auto *AutoCode
+	// SourceLocked: nilai mengikuti SIMRS untuk data bersumber SIMRS (tampil
+	// terkunci di form dan tidak diubah saat disimpan).
+	SourceLocked bool
 }
 
 // AutoCode adalah format kode otomatis: Prefix-NNN (Width digit).

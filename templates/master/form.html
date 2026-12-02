@@ -4,7 +4,9 @@
 <nav class="mb-2 text-sm text-muted-foreground"><a href="/app/master" class="hover:underline">Master data</a> › <a href="/app/master/{{$e.Slug}}" class="hover:underline">{{$e.Title}}</a></nav>
 <div class="mx-auto max-w-2xl">
   <h1 class="page-title">{{.Title}}</h1>
-  {{if and $d.Record (ne $d.Record.Source "LOCAL") (ne $d.Record.Source "")}}
+  {{if $d.FromSimrs}}
+  <div class="flash flash-info mt-3">Data ini diambil dari SIMRS. Kolom yang terkunci mengikuti SIMRS dan diperbarui otomatis saat sinkron.</div>
+  {{else if and $d.Record (ne $d.Record.Source "LOCAL") (ne $d.Record.Source "")}}
   <div class="flash flash-info mt-3">Data ini berasal dari {{label "source" $d.Record.Source}}. Perubahan manual akan ditandai agar tidak ditimpa sinkronisasi.</div>
   {{end}}
   <form method="post" action="/app/master/{{$e.Slug}}{{if $d.ID}}/{{$d.ID}}{{end}}" class="card card-body mt-4 space-y-4" novalidate>
@@ -13,7 +15,11 @@
     {{range $f := $e.Fields}}
     {{$val := index $d.Form $f.Column}}{{$err := $p.Err $f.Column}}
     <div>
-      {{if $f.Auto}}
+      {{if and $f.SourceLocked $d.FromSimrs}}
+        <label class="label" for="f-{{$f.Column}}">{{$f.Label}}</label>
+        <input class="input bg-muted font-bold text-muted-foreground" id="f-{{$f.Column}}" type="text" value="{{$d.Display $f}}" readonly>
+        <p class="help">Mengikuti SIMRS{{if eq $f.Column "department_id"}} (pemetaan departemen di halaman Ruangan dari SIMRS){{end}}.</p>
+      {{else if $f.Auto}}
         <label class="label" for="f-{{$f.Column}}">{{$f.Label}}</label>
         {{if $d.ID}}
           <input class="input bg-muted font-bold text-muted-foreground" id="f-{{$f.Column}}" type="text" value="{{$val}}" readonly>

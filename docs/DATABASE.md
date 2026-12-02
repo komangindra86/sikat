@@ -1,7 +1,7 @@
 # SIKAT — Rancangan Database
 
 > Status: **sesuai implementasi (PHASE 9).** Sumber kebenaran skema adalah migrasi
-> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00021); dokumen ini
+> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00024); dokumen ini
 > menjelaskan maksud & aturannya. `schema-draft.sql` adalah rancangan PHASE 0
 > (referensi sejarah; perbedaan dicatat di §0). Diagram relasi: [`ERD.md`](ERD.md).
 
@@ -25,6 +25,9 @@
 | 00015_uniform_codes | Kode lama diseragamkan ke format otomatis (UNT/RNG/BDG/KAT/ALS/SPR/PRK); `legacy_codes` (kode sebelum diseragamkan); `pending_reasons.requires_note` |
 | 00017_lapor_per_bidang | QR jenis `GLOBAL` (satu yang aktif, `active_global`); `it_categories.reporter_help` (penjelasan bidang untuk pelapor); jenis gangguan Mutu, hak akses, dan "Lainnya (bidang)"; `lapor_per_bidang_lama` (untuk Down) |
 | 00018_pegawai_dari_simrs | Tabel `employees` dihapus (nama pegawai diambil dari API pegawai SIMRS); jejak integrasi pegawai dihapus dan `EMPLOYEE` dibuang dari `entity_type` tabel integrasi. Down membuat ulang tabel kosong |
+| 00024_form_per_jenis | `ticket_categories.ask_impact`, `ask_replacement`, `ask_since`, `ask_asset`, `ask_photo` (pertanyaan form lapor per jenis; bawaan TRUE) beserta pemetaan jenis bawaan. Down menghapus kolomnya |
+| 00023_amprah_zoom | Jenis gangguan "Amprah link Zoom meeting" (Pelayanan & Support, prioritas Rendah). Down menghapusnya bila belum dipakai, atau menonaktifkannya bila sudah dirujuk |
+| 00022_ruangan_simrs | Tabel `simrs_department_units` (pemetaan manual nomor departemen SIMRS → unit SIKAT; beberapa departemen boleh ke unit yang sama) dan konfigurasi ruangan: provider `SIMRS_API`, tiap 60 menit, `PREFER_SOURCE`. Down menghapus pemetaan dan mengembalikan ruangan ke sumber lokal (ruangan yang sudah diambil tetap ada) |
 | 00021_kajian | Tabel `proposals` (arsip kajian kebutuhan perangkat/sistem baru beserta metadata dokumennya; status `SUBMITTED` → `RECEIVED`) preferensi notifikasi `PROPOSAL_SUBMITTED` (Admin: push), dan `ticket_categories.proposal_kind` (jenis gangguan jalur kajian: "Permintaan perangkat baru" = DEVICE, "Usulan sistem atau fitur baru" = SYSTEM). Down menghapus tabel, kolom, preferensi, dan notifikasinya; file dokumen di disk tidak dihapus |
 | 00020_lisensi | Tabel `licenses` (daftar lisensi, `expires_at` NULL = tanpa batas, `CHECK started_at <= expires_at`) dan preferensi notifikasi `LICENSE_EXPIRY` (Admin: push). Down menghapus tabel, preferensi, dan notifikasi lisensi |
 | 00019_stok_sparepart | `spare_parts.default_unit_cost` dihapus; `spare_parts.stock` DECIMAL(10,2) ditambahkan (awal 0, `CHECK stock >= 0`). Down mengembalikan kolom harga (kosong) dan menghapus stok |
@@ -143,6 +146,7 @@ Tabel dari master prompt (✓) dan tambahan yang diperlukan (＋) beserta alasan
 | `integration_configs` | ✓ | Provider per entitas, jadwal, kebijakan konflik, percobaan ulang |
 | `integration_imports` | ＋ | File CSV yang menunggu pratinjau → terapkan (isi dibuang setelah diterapkan/7 hari) |
 | `integration_sync_logs` | ✓ | Hasil tiap sinkronisasi (jumlah tambah/ubah/lewati/konflik/gagal, error) |
+| `simrs_department_units` | ＋ | Pemetaan departemen SIMRS (`objectdepartemenfk`) → unit SIKAT untuk sinkron ruangan | PK nomor departemen SIMRS; FK unit |
 | `external_id_mappings` | ✓ | `(source, entity, external_id) ↔ local_id`, hash payload terakhir |
 | `audit_logs` | ✓ | Login, perubahan master/konfigurasi (before/after JSON) — append-only |
 | `system_settings` | ✓ | Key-value bertipe (ambang kerusakan berulang, auto-close, batas upload, …) |

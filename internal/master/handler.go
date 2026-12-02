@@ -1,6 +1,7 @@
 package master
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -17,6 +18,9 @@ import (
 type Handler struct {
 	Service  *Service
 	Renderer *web.Renderer
+	// CreateBlocked (opsional) mengembalikan alasan data baru entitas (slug) tidak
+	// boleh ditambahkan di sini, mis. ruangan yang diambil dari SIMRS. "" = boleh.
+	CreateBlocked func(ctx context.Context, slug string) string
 }
 
 // Routes mendaftarkan rute di bawah /app/master.
@@ -38,6 +42,8 @@ type indexData struct {
 }
 
 type listData struct {
+	// Blocked: alasan data baru tidak bisa ditambahkan di sini (mis. ruangan dari SIMRS).
+	Blocked   string
 	Entity    *Entity
 	Records   []Record
 	RefLabels map[string]map[string]string
@@ -125,6 +131,20 @@ type formData struct {
 	Record  *Record
 }
 
+// FromSimrs: data bersumber SIMRS (field SourceLocked terkunci).
+func (d formData) FromSimrs() bool { return d.Record != nil && d.Record.Source == "SIMRS" }
+
+// Display adalah nilai tampilan field (label pilihan untuk select/enum).
+func (d formData) Display(f Field) string {
+	v := d.Form[f.Column]
+	for _, c := range d.Options[f.Column] {
+		if c.Value == v {
+			return c.Label
+		}
+	}
+	return v
+}
+
 func (h *Handler) entity(w http.ResponseWriter, r *http.Request) (*Entity, bool) {
 	e, ok := EntityBySlug(chi.URLParam(r, "slug"))
 	if !ok {
@@ -162,7 +182,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Renderer.Render(w, r, http.StatusOK, "master/list", web.Page{
 		Title: e.Title, Nav: "master",
-		Data: listData{Entity: e, Records: recs, RefLabels: labels, Pager: pager, Search: search, Inactive: inactive,
+		Data: listData{Entity: e, Blocked: h.blocked(r, e), Records: recs, RefLabels: labels, Pager: pager, Search: search, Inactive: inactive,
 			Today: h.Service.clock.Now().In(clock.Location)},
 	})
 }
@@ -183,9 +203,21 @@ func (h *Handler) renderForm(w http.ResponseWriter, r *http.Request, status int,
 	})
 }
 
+// blocked mengembalikan alasan penambahan data diblokir untuk entitas ("" = boleh).
+func (h *Handler) blocked(r *http.Request, e *Entity) string {
+	if h.CreateBlocked == nil {
+		return ""
+	}
+	return h.CreateBlocked(r.Context(), e.Slug)
+}
+
 func (h *Handler) newForm(w http.ResponseWriter, r *http.Request) {
 	e, ok := h.entity(w, r)
 	if !ok {
+		return
+	}
+	if msg := h.blocked(r, e); msg != "" {
+		h.Renderer.Redirect(w, r, "/app/master/"+e.Slug, "info", msg)
 		return
 	}
 	form := map[string]string{}
@@ -198,6 +230,10 @@ func (h *Handler) newForm(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	e, ok := h.entity(w, r)
 	if !ok {
+		return
+	}
+	if msg := h.blocked(r, e); msg != "" {
+		h.Renderer.Redirect(w, r, "/app/master/"+e.Slug, "info", msg)
 		return
 	}
 	id, v, err := h.Service.Create(r.Context(), e, r.PostFormValue)

@@ -29,7 +29,7 @@ SLA berbasis kalender kerja & hari libur, eskalasi otomatis, dashboard & laporan
 inbox notifikasi, Web Push (VAPID) dengan preferensi per role, PWA installable,
 dashboard per role, 15 laporan (termasuk laporan koordinator pengganti spreadsheet)
 dengan filter dan ekspor Excel/PDF, koordinator per bidang, triase & koreksi jenis gangguan,
-integrasi master data siap SIMRS lewat API (pemetaan external_id, perlindungan perubahan
+master ruangan dari API SIMRS (pemetaan departemen → unit), integrasi master data siap SIMRS lewat API (pemetaan external_id, perlindungan perubahan
 lokal, log & retry; panduan di [docs/INTEGRATION.md](docs/INTEGRATION.md)), backup harian
 dengan uji restore, retensi foto lampiran, dan paket deploy Linux (systemd + Nginx + HTTPS).
 Rincian di [CHANGELOG.md](CHANGELOG.md).

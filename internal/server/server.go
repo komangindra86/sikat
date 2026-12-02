@@ -68,6 +68,8 @@ type Deps struct {
 	DisableBackup bool
 	// Employees menggantikan sumber nama pegawai SIMRS (test). Nil = dari Config.
 	Employees tickets.EmployeeSource
+	// SimrsRooms menggantikan API ruangan SIMRS (test). Nil = dari Config.
+	SimrsRooms integration.SimrsRoomSource
 }
 
 // App adalah server yang sudah dirakit.
@@ -124,6 +126,17 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	// Integrasi master data: lokal secara default; adapter SIMRS didaftarkan di sini
 	// setelah spesifikasinya tersedia (integSvc.RegisterProvider).
 	integSvc := integration.NewService(d.DB, d.Clock, d.Log)
+	// Master ruangan dari API SIMRS (unit lewat pemetaan departemen manual).
+	var ruangAPI integration.SimrsRoomSource
+	if d.SimrsRooms != nil {
+		ruangAPI = d.SimrsRooms
+	} else if a := simrs.NewRuang(simrs.RuangConfig{URL: d.Config.SimrsRuangURL, Token: d.Config.SimrsToken,
+		Cookie: d.Config.SimrsCookie, Timeout: d.Config.SimrsTimeout}); a != nil {
+		ruangAPI = a
+	}
+	if ruangAPI != nil {
+		integSvc.RegisterProvider(integration.SimrsAPI{Ruang: ruangAPI})
+	}
 	backupSvc := backup.NewService(d.DB, d.Clock, d.Log, backup.Config{Enabled: d.Config.BackupEnabled && !d.DisableBackup,
 		Dir: d.Config.BackupDir, Hour: d.Config.BackupHour, KeepDays: d.Config.BackupKeepDays,
 		Mysqldump: d.Config.Mysqldump, Mysql: d.Config.MysqlClient, DSN: d.Config.DBDSN})
@@ -155,7 +168,13 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	notifH := &notifications.Handler{Service: notifSvc, Renderer: renderer, Sessions: sessions}
 	authH := &auth.Handler{Guard: guard, Service: authSvc, Renderer: renderer, BeforeLogout: notifH.BeforeLogout}
 	assetSvc := assets.NewService(d.DB, d.Clock)
-	masterH := &master.Handler{Service: master.NewService(d.DB, d.Clock), Renderer: renderer}
+	masterH := &master.Handler{Service: master.NewService(d.DB, d.Clock), Renderer: renderer,
+		CreateBlocked: func(ctx context.Context, slug string) string {
+			if slug == "rooms" && integSvc.RoomsFromSimrs(ctx) {
+				return "Ruangan diambil dari SIMRS tiap jam, jadi tidak ditambahkan di sini. Ruangan baru dibuat di SIMRS; unitnya diatur di halaman Ruangan dari SIMRS."
+			}
+			return ""
+		}}
 	qrSvc := qrcodes.NewService(d.DB, d.Clock, d.Config.BaseURL)
 	ticketSvc := tickets.NewService(d.DB, d.Clock, store)
 	assetH := &assets.Handler{
@@ -310,12 +329,12 @@ func New(ctx context.Context, d Deps) (*App, error) {
 		IPLimiter: publicLimiter, QRLimiter: qrLimiter, Suggest: employees != nil}
 	userH := &users.Handler{Service: users.NewService(d.DB, d.Clock), Renderer: renderer}
 	settingsH := &settings.Handler{Service: settingsSvc, Renderer: renderer}
-	integH := &integration.Handler{Service: integSvc, Renderer: renderer}
+	integH := &integration.Handler{Service: integSvc, Renderer: renderer, Ruang: ruangAPI}
 	reportSvc := reports.NewService(d.DB, d.Clock)
 	reportSvc.RepeatThreshold = func(ctx context.Context) int { return settingsSvc.Int(ctx, settings.KeyRepeatThreshold) }
 	reportH := &reports.Handler{Service: reportSvc, DB: d.DB, Renderer: renderer, Hospital: settingsSvc.HospitalName}
 	dashH := &dashboard.Handler{DB: d.DB, Assets: assetSvc, Tickets: ticketSvc, Maintenance: maintSvc, Reports: reportSvc,
-		Renderer: renderer, PushEnabled: notifSvc.PushEnabled, WorkerLeader: runner.IsLeader}
+		Renderer: renderer, PushEnabled: notifSvc.PushEnabled, WorkerLeader: runner.IsLeader, SimrsRooms: integSvc.RoomsFromSimrs}
 	auditH := &dashboard.AuditHandler{DB: d.DB, Renderer: renderer}
 
 	loginLimiter := middleware.NewRateLimiter(d.LoginRate, time.Minute, d.LoginRate)

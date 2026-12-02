@@ -331,7 +331,43 @@
         if (on && gulir && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     });
+    syncAsk();
   }
+
+  // Form lapor & Catat tiket: tampilkan hanya pertanyaan yang berkaitan dengan jenis
+  // gangguan terpilih (data-ask di pilihan jenis). Bagian yang disembunyikan dinonaktifkan
+  // agar tidak ikut terkirim; server juga mengabaikannya. Belum memilih jenis = semua tampil.
+  function syncAsk() {
+    document.querySelectorAll("form").forEach(function (form) {
+      if (!form.querySelector("[data-ask-field]")) return;
+      var pilih = form.querySelector('input[name="ticket_category_id"]:checked');
+      if (!pilih) {
+        var sel = form.querySelector('select[name="ticket_category_id"]');
+        pilih = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+      }
+      var ask = pilih && pilih.hasAttribute("data-ask") ? pilih.getAttribute("data-ask").split(" ") : null;
+      var tanya = function (kode) { return !ask || ask.indexOf(kode) >= 0; };
+      form.querySelectorAll("[data-ask-field]").forEach(function (el) {
+        var on = el.getAttribute("data-ask-field").split(" ").some(tanya);
+        if (on) el.removeAttribute("hidden"); else el.setAttribute("hidden", "");
+      });
+      form.querySelectorAll("[data-ask-field] input, [data-ask-field] select, [data-ask-field] textarea").forEach(function (i) {
+        i.disabled = !!i.closest("[data-ask-field][hidden]");
+      });
+      form.querySelectorAll("[data-ask-text]").forEach(function (el) {
+        if (!el.hasAttribute("data-text-on")) el.setAttribute("data-text-on", el.textContent);
+        el.textContent = tanya(el.getAttribute("data-ask-text")) ? el.getAttribute("data-text-on") : el.getAttribute("data-text-off");
+      });
+      form.querySelectorAll("[data-ask-placeholder]").forEach(function (el) {
+        if (!el.hasAttribute("data-placeholder-on")) el.setAttribute("data-placeholder-on", el.getAttribute("placeholder") || "");
+        el.setAttribute("placeholder", tanya(el.getAttribute("data-ask-placeholder")) ? el.getAttribute("data-placeholder-on") : el.getAttribute("data-placeholder-off"));
+      });
+    });
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target.matches('[name="ticket_category_id"]')) syncAsk();
+  });
+  document.addEventListener("DOMContentLoaded", syncAsk);
   document.addEventListener("change", function (e) {
     if (e.target.matches('[data-bidang-daftar] input[name="bidang"]')) syncBidang(true);
   });

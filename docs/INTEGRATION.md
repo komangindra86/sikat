@@ -5,11 +5,30 @@
 > tetap ada di `/app/integrations` untuk Admin bila sewaktu-waktu dibutuhkan, dan
 > mesin sinkron yang sama dipakai oleh adapter API nanti (§6).
 
-Status: **siap integrasi (PHASE 8)**. SIKAT berjalan penuh tanpa SIMRS. Master data
-(unit, ruangan, perangkat) selalu tersimpan di database SIKAT; sumber luar
-hanya mengisi atau memperbarui data lokal. Adapter SIMRS **belum dibuat** karena
-spesifikasi koneksi SIMRS belum tersedia — sesuai prinsip "jangan membuat integrasi
-palsu".
+Status: **ruangan dari API SIMRS (01/12/2026)**; unit dan perangkat tetap lokal/CSV.
+Master data selalu tersimpan di database SIKAT; sumber luar hanya mengisi atau
+memperbarui data lokal.
+
+## 0. Ruangan dari API SIMRS
+
+- Endpoint `SIKAT_SIMRS_RUANG_URL` (`.../service/sysadmin/get-ruang`), header `token`
+  dan `Cookie` sama dengan API pegawai. Respons: `response.ruangan[]` berisi `id`,
+  `namaruangan`, `objectdepartemenfk` (field lain seperti `jenispelayanan` diabaikan).
+- Adapter `integration.SimrsAPI` (provider `SIMRS_API`, sumber `SIMRS`) hanya
+  menyediakan ruangan: `external_id` = id SIMRS, kode `SIMRS-<id>`, nama dirapikan
+  (spasi ganda/di ujung dibuang).
+- API tidak memberi nama departemen. Admin memetakan nomor departemen ke unit SIKAT
+  di **Master Data › Ruangan › Ruangan dari SIMRS** (`/app/integrations/simrs-ruangan`,
+  tabel `simrs_department_units`). Ruangan dari departemen yang belum dipetakan
+  dilewati (aksi `SKIP`, tidak dihitung galat dan tidak disimpan di rincian log).
+- Belum terpetakan → ditautkan ke ruangan **lokal** bernama sama di unit yang sama
+  (QR & riwayat tiket tetap), lalu kodenya menjadi `SIMRS-<id>`.
+- Kebijakan `PREFER_SOURCE`: unit, kode, nama, dan status aktif mengikuti SIMRS.
+  Gedung/lantai dan layanan kritis tidak disinkronkan (diatur di SIKAT). Di form
+  master, unit dan nama ruangan bersumber SIMRS terkunci; tambah ruangan manual
+  dinonaktifkan selama sumber ruangan SIMRS aktif.
+- Ruangan yang hilang dari SIMRS, atau departemennya dilepas dari pemetaan,
+  dinonaktifkan (tidak dihapus).
 
 ## 1. Prinsip
 
@@ -29,7 +48,7 @@ Menu **Administrasi › Integrasi** (Admin IT, permission `integration.manage`).
 |---|---|---|
 | Lokal | Tersedia (default) | Data dikelola di Master Data. `LocalProvider`: sinkron = tidak ada yang dilakukan, dinyatakan jujur. |
 | Impor CSV | Tersedia | Unggah → pratinjau (tanpa menyimpan) → terapkan. |
-| SIMRS (API) | Menunggu spesifikasi | Antarmuka siap (§6); adapter dibuat setelah dokumentasi API diterima. |
+| SIMRS (API) | Ruangan: tersedia (§0) | Unit & perangkat: menunggu endpoint dari tim SIMRS. |
 | SIMRS (database read-only) | Menunggu spesifikasi | Antarmuka siap (§6); adapter dibuat setelah akses & struktur view diterima. |
 
 ## 3. Impor CSV

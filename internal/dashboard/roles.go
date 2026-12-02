@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"html/template"
 	"sort"
 	"strconv"
@@ -16,6 +15,7 @@ import (
 	"sikat/internal/reports"
 	"sikat/internal/sla"
 	"sikat/internal/tickets"
+	"sikat/internal/web"
 )
 
 // Dashboard per role (master prompt §17). Semua angka dihitung langsung dari
@@ -276,20 +276,29 @@ func (h *Handler) adminView(ctx context.Context) (AdminView, error) {
 		Scan(&v.OutboxPending, &v.OutboxFailed, &v.PushDevices); err != nil {
 		return v, err
 	}
-	// Integrasi: sumber SIMRS aktif & hasil sinkron terakhirnya, atau impor CSV terakhir.
-	var simrs int
+	// Integrasi: ruangan dari API SIMRS & hasil sinkron terakhirnya, atau impor CSV terakhir.
 	var lastStatus, lastProv sql.NullString
 	var lastAt sql.NullTime
 	if err = h.DB.QueryRowContext(ctx, `
-		SELECT (SELECT COUNT(*) FROM integration_configs WHERE provider IN ('SIMRS_API','SIMRS_DB') AND is_enabled),
-		       (SELECT status FROM integration_sync_logs ORDER BY id DESC LIMIT 1),
+		SELECT (SELECT status FROM integration_sync_logs ORDER BY id DESC LIMIT 1),
 		       (SELECT provider FROM integration_sync_logs ORDER BY id DESC LIMIT 1),
-		       (SELECT started_at FROM integration_sync_logs ORDER BY id DESC LIMIT 1)`).Scan(&simrs, &lastStatus, &lastProv, &lastAt); err != nil {
+		       (SELECT started_at FROM integration_sync_logs ORDER BY id DESC LIMIT 1)`).Scan(&lastStatus, &lastProv, &lastAt); err != nil {
 		return v, err
 	}
-	if simrs > 0 {
-		v.IntegrationOK = lastStatus.String == "SUCCESS"
-		v.Integration = fmt.Sprintf("%d entitas tersinkron dari SIMRS; sinkron terakhir: %s", simrs, strings.ToLower(lastStatus.String))
+	if h.SimrsRooms != nil && h.SimrsRooms(ctx) {
+		var st sql.NullString
+		var at sql.NullTime
+		if err = h.DB.QueryRowContext(ctx, `SELECT status, started_at FROM integration_sync_logs WHERE entity_type = 'ROOM' AND provider = 'SIMRS_API'
+			ORDER BY id DESC LIMIT 1`).Scan(&st, &at); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return v, err
+		}
+		v.IntegrationOK = st.String == "SUCCESS"
+		v.Integration = "Ruangan diambil dari API SIMRS tiap jam; unit lain dikelola lokal."
+		if at.Valid {
+			v.Integration += " Sinkron terakhir " + at.Time.In(clock.Location).Format("02/01/2006 15:04") + " WITA: " + strings.ToLower(web.Label("sync_status", st.String)) + "."
+		} else {
+			v.Integration += " Belum pernah disinkronkan."
+		}
 	} else if lastAt.Valid {
 		v.Integration += " Impor terakhir " + lastAt.Time.In(clock.Location).Format("02/01/2006 15:04") + " WITA."
 	}

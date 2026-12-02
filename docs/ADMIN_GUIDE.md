@@ -44,7 +44,7 @@ Instalasi server: DEPLOYMENT.md.
 | Menu | Isi |
 |---|---|
 | Master Data › Bidang | **Penjelasan untuk pelapor**: contoh masalah dengan bahasa sehari-hari, tampil di form lapor saat pelapor memilih bagian. |
-| Master Data › Jenis Gangguan | Pilihan bahasa awam untuk pelapor + bidang + prioritas bawaan. Pelapor memilih bidang dulu, lalu jenis gangguannya. "Lainnya (bidang)" untuk masalah di luar daftar per bidang; "Lainnya" menuju bidang **Triase**. |
+| Master Data › Jenis Gangguan | Pilihan bahasa awam untuk pelapor + bidang + prioritas bawaan. Pelapor memilih bidang dulu, lalu jenis gangguannya. "Lainnya (bidang)" untuk masalah di luar daftar per bidang; "Lainnya" menuju bidang **Triase**. Centang pertanyaan yang berkaitan: dampak & yang terdampak, perangkat pengganti, sejak kapan, perangkat, foto. Pertanyaan yang tidak dicentang disembunyikan di form lapor dan Catat tiket; tanpa dampak = permintaan layanan (prioritas Rendah). |
 | Master Data › Aturan Prioritas | Aturan berurutan (dampak, cakupan, perangkat pengganti, layanan kritis). Uji di *Uji aturan*. |
 | Master Data › Alasan Tunda | Termasuk tanda "Menghentikan SLA" |
 | Master Data › Template Tindakan | Teks tindakan siap pakai petugas |
@@ -95,8 +95,23 @@ impor, backup — tidak dapat diubah atau dihapus.
 
 ## 6. Integrasi SIMRS
 
-Direncanakan lewat **API SIMRS** (menunggu spesifikasi). Master data dikelola di
-SIKAT sampai adapter tersedia. Rincian, termasuk informasi yang perlu diminta dari
+**Ruangan** diambil dari API SIMRS tiap jam. API hanya memberi nomor departemen,
+jadi tentukan sekali unit SIKAT untuk setiap departemen:
+
+1. Buka **Master Data › Ruangan › Ruangan dari SIMRS**. Setiap kartu menampilkan
+   nomor departemen SIMRS beserta daftar ruangannya.
+2. Pilih unit SIKAT, atau ketik nama unit baru (dibuat otomatis). Beberapa
+   departemen boleh masuk ke unit yang sama, misalnya semua gudang.
+3. Tekan **Simpan pemetaan & sinkronkan**. Departemen yang dibiarkan "Belum
+   dipetakan" tidak diambil ruangannya.
+
+Ruangan tidak lagi ditambah manual; ruangan baru dibuat di SIMRS dan muncul paling
+lambat satu jam kemudian (atau tekan *Sinkron sekarang*). Unit dan nama ruangan dari
+SIMRS terkunci; **gedung/lantai** dan **layanan kritis** tetap diatur di SIKAT.
+Ruangan yang dihapus di SIMRS dinonaktifkan, tidak dihapus. Ruangan lokal lama yang
+tidak ada di SIMRS tetap aktif: nonaktifkan bila tidak dipakai lagi.
+
+Unit dan perangkat masih dikelola di SIKAT. Rincian, termasuk informasi yang perlu diminta dari
 tim SIMRS: INTEGRATION.md. Halaman impor CSV tersedia di `/app/integrations`
 (tidak tampil di menu) bila sewaktu-waktu dibutuhkan untuk data massal.
 

@@ -633,6 +633,10 @@ type AssetProvider        interface { ListAssets(ctx context.Context) ([]ExtAsse
 - `CsvImportProvider`: unggah CSV → pratinjau → terapkan.
 - `SimrsApiProvider` / `SimrsDatabaseProvider`: dibuat **hanya ketika** spesifikasi
   SIMRS tersedia. Tidak ada integrasi palsu.
+- `integration.SimrsAPI` (01/12/2026, migrasi `00022`): ruangan dari
+  `sysadmin/get-ruang` (`internal/simrs/ruang.go`), unit lewat pemetaan manual
+  departemen SIMRS (`simrs_department_units`), sinkron tiap 60 menit, `PREFER_SOURCE`.
+  Rincian: INTEGRATION.md §0.
 
 Implementasi PHASE 8 (`internal/integration`, migrasi `00011`): `LocalProvider`
 (default), impor CSV dengan pratinjau (transaksi yang dibatalkan), tabel

@@ -53,6 +53,8 @@ type Handler struct {
 	// WorkerLeader & PushEnabled untuk status sistem di dashboard admin.
 	WorkerLeader func() bool
 	PushEnabled  func() bool
+	// SimrsRooms: master ruangan bersumber API SIMRS (status integrasi).
+	SimrsRooms func(ctx context.Context) bool
 }
 
 func count(ctx context.Context, db *sql.DB, q string) (int, error) {

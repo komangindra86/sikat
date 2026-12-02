@@ -23,6 +23,8 @@ pegawai), **petugas IT**, dan **koordinator IT**. Admin IT: lihat ADMIN_GUIDE.md
      ada di daftar. *Tidak yakin bagiannya? Pilih **Lainnya / tidak yakin** di paling
      bawah lalu ceritakan, tim IT akan memilahnya.*
    - **Ceritakan kendalanya** (wajib), apakah pelayanan terganggu, siapa yang terdampak.
+     Pertanyaan menyesuaikan masalah yang dipilih: untuk permintaan seperti amprah
+     link Zoom cukup **Jelaskan permintaannya** (tanggal, jam, nama kegiatan).
    - Foto (opsional). **Jangan memotret layar/kertas yang menampilkan data pasien**,
      dan jangan menulis nama pasien, nomor rekam medis, atau diagnosis.
 3. Tekan **Kirim laporan**. Anda mendapat **nomor tiket** dan **link pemantauan**.

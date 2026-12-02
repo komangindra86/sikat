@@ -190,6 +190,11 @@ func (s *Service) Update(ctx context.Context, e *Entity, id int64, get func(stri
 			if f.Auto != nil { // kode otomatis tetap; ditampilkan ulang bila form gagal
 				v.Form[f.Column] = before.Values[f.Column]
 			}
+			if f.SourceLocked && before.Source == "SIMRS" { // mengikuti SIMRS, tidak diubah di sini
+				val := before.Values[f.Column]
+				v.Values[f.Column], v.Form[f.Column] = &val, val
+				delete(v.Errors, f.Column)
+			}
 		}
 		if err := s.checkRefs(ctx, tx, e, &v, before.Values); err != nil {
 			return err

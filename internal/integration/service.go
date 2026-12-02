@@ -166,7 +166,8 @@ func detailsJSON(res Result) string {
 	var keep []RowResult
 	for _, pass := range []func(string) bool{
 		func(a string) bool { return a == ActConflict || a == ActError },
-		func(a string) bool { return a != ActConflict && a != ActError && a != ActUnchanged },
+		// Baris dilewati (departemen SIMRS belum dipetakan) tidak disimpan: terlihat di halaman pemetaan.
+		func(a string) bool { return a != ActConflict && a != ActError && a != ActUnchanged && a != ActSkip },
 	} {
 		for _, r := range res.Rows {
 			if pass(r.Action) && len(keep) < maxDetailRows {

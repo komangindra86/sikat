@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -411,6 +412,25 @@ func (s *Service) Categories(ctx context.Context, preferIT int64) ([]Category, e
 		return cats[i].ITCategoryID == preferIT && cats[j].ITCategoryID != preferIT
 	})
 	return cats, nil
+}
+
+// AskFor mengembalikan pertanyaan form untuk jenis gangguan (AskAll bila tidak dikenal).
+func (s *Service) AskFor(ctx context.Context, categoryID int64) Ask {
+	a := AskAll
+	if categoryID <= 0 {
+		return a
+	}
+	if err := s.db.QueryRowContext(ctx, `SELECT ask_impact, ask_replacement, ask_since, ask_asset, ask_photo FROM ticket_categories WHERE id = ?`, categoryID).
+		Scan(&a.Impact, &a.Replacement, &a.Since, &a.Asset, &a.Photo); err != nil {
+		return AskAll
+	}
+	return a
+}
+
+// AskFromForm membaca jenis gangguan yang dipilih di form lalu mengembalikan pertanyaannya.
+func (s *Service) AskFromForm(ctx context.Context, get func(string) string) Ask {
+	id, _ := strconv.ParseInt(strings.TrimSpace(get("ticket_category_id")), 10, 64)
+	return s.AskFor(ctx, id)
 }
 
 // DepartmentRooms mengembalikan ruangan aktif milik unit.

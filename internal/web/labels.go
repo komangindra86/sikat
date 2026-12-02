@@ -89,6 +89,7 @@ var labelGroups = map[string][]Option{
 	"sync_action": {
 		{"INSERT", "Ditambah"}, {"UPDATE", "Diperbarui"}, {"UNCHANGED", "Tidak berubah"}, {"LINK", "Ditautkan"},
 		{"CONFLICT", "Konflik"}, {"ERROR", "Galat"}, {"DEACTIVATE", "Dinonaktifkan"}, {"MISSING", "Tidak ada di sumber"},
+		{"SKIP", "Dilewati"},
 	},
 	"sync_status": {
 		{"SUCCESS", "Berhasil"}, {"PARTIAL", "Sebagian"}, {"FAILED", "Gagal"}, {"RUNNING", "Berjalan"},

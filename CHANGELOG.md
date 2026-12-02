@@ -5,6 +5,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 ## Belum dirilis
 
 ### Ditambahkan
+- **Form lapor menyesuaikan jenis masalah** (migrasi `00024_form_per_jenis`): pertanyaan yang tidak berkaitan disembunyikan setelah pelapor memilih masalahnya, juga di form Catat tiket petugas.
+  - Permintaan layanan (amprah link Zoom, pemindahan perangkat, hak akses, data indikator mutu, perubahan form) tidak menanyakan dampak pelayanan dan siapa yang terdampak; judul isian menjadi "Jelaskan permintaannya". Tiket dicatat tidak mengganggu pelayanan (prioritas Rendah).
+  - Gangguan aplikasi/SIMRS tidak menanyakan perangkat pengganti dan perangkat; lupa password hanya menanyakan dampak; gangguan perangkat tetap menanyakan semuanya.
+  - Diatur per jenis di Master Data › Jenis Gangguan (dampak & terdampak, perangkat pengganti, sejak kapan, perangkat, foto). Jenis baru menanyakan semuanya. Server mengabaikan isian pertanyaan yang tidak ditanyakan.
+- **Jenis gangguan "Amprah link Zoom meeting"** di bidang Pelayanan & Support (migrasi `00023_amprah_zoom`), untuk unit yang meminta dibuatkan link Zoom rapat/kegiatan. Prioritas bawaan Rendah; tampil sebelum "Lainnya".
+- **Master ruangan dari API SIMRS** (migrasi `00022_ruangan_simrs`, `SIKAT_SIMRS_RUANG_URL`): ruangan diambil dari `sysadmin/get-ruang` tiap jam memakai token/cookie SIMRS yang sama dengan API pegawai.
+  - API hanya memberi nomor departemen, jadi Admin memetakan sekali setiap departemen SIMRS ke unit SIKAT di halaman baru **Master Data › Ruangan › Ruangan dari SIMRS** (bisa langsung membuat unit baru; beberapa departemen boleh ke unit yang sama). Ruangan dari departemen yang belum dipetakan tidak diambil.
+  - Ruangan lokal bernama sama di unit yang sama ditautkan (QR dan riwayat tiket tetap). Ruangan yang hilang dari SIMRS, atau departemennya dilepas, dinonaktifkan — tidak dihapus.
+  - Ruangan tidak bisa lagi ditambah manual. Untuk ruangan dari SIMRS, unit dan nama terkunci; gedung/lantai dan layanan kritis tetap diatur di SIKAT.
+  - Status sistem di dashboard Admin menampilkan sinkron ruangan terakhir.
 - **Arsip kajian kebutuhan** (menu Kajian, migrasi `00021_kajian`) untuk permintaan perangkat atau sistem/aplikasi baru dari unit.
   - Di form lapor (QR), **"Permintaan perangkat baru"** (bidang Administrasi & Inventaris) dan **"Usulan sistem atau fitur baru"** (bidang System Developer) kini membuka form kajian, tidak lagi membuat tiket. Jalur ini diatur per jenis gangguan di Master Data › Jenis Gangguan (kolom Jalur); form Catat tiket petugas tidak terpengaruh.
   - Pemohon mengisi nama, unit, jenis kebutuhan (sudah terpilih dari jenis gangguan), judul, dan ringkasan, lalu melampirkan dokumen kajian (PDF, Word, atau Excel, maks. 10 MB). Isi file diperiksa sesuai jenisnya.

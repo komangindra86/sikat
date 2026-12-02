@@ -38,7 +38,7 @@
         </select>
         {{with $p.Err "room_id"}}<p class="error-text">{{.}}</p>{{end}}
       </div>
-      <div class="sm:col-span-2">
+      <div class="sm:col-span-2" data-ask-field="asset">
         <label class="label" for="asset_id">Perangkat (opsional)</label>
         <select class="input {{if $p.Err "asset_id"}}input-error{{end}}" id="asset_id" name="asset_id"
                 hx-get="/app/tickets/assets" hx-trigger="change from:#room_id, change from:#department_id delay:400ms" hx-include="#department_id, #room_id">
@@ -76,18 +76,18 @@
         <label class="label" for="ticket_category_id">Jenis gangguan <span class="text-bad" aria-hidden="true">*</span></label>
         <select class="input {{if $p.Err "ticket_category_id"}}input-error{{end}}" id="ticket_category_id" name="ticket_category_id" required>
           <option value="">Pilih</option>
-          {{range $d.Categories}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (index $d.Form "ticket_category_id")}}selected{{end}}>{{.Name}}</option>{{end}}
+          {{range $d.Categories}}<option value="{{.ID}}" data-ask="{{.Ask.Fields}}" {{if eq (printf "%d" .ID) (index $d.Form "ticket_category_id")}}selected{{end}}>{{.Name}}</option>{{end}}
         </select>
         {{with $p.Err "ticket_category_id"}}<p class="error-text">{{.}}</p>{{end}}
       </div>
       <div>
-        <label class="label" for="description">Kendala <span class="text-bad" aria-hidden="true">*</span></label>
+        <label class="label" for="description"><span data-ask-text="impact" data-text-off="Permintaan">Kendala</span> <span class="text-bad" aria-hidden="true">*</span></label>
         <textarea class="input {{if $p.Err "description"}}input-error{{end}}" id="description" name="description" rows="4" maxlength="2000" required>{{index $d.Form "description"}}</textarea>
         <p class="help">Jangan menuliskan data pasien.</p>
         {{with $p.Err "description"}}<p class="error-text">{{.}}</p>{{end}}
       </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div>
+      <div class="grid gap-4 sm:grid-cols-2" data-ask-field="impact replacement since">
+        <div data-ask-field="impact">
           <label class="label" for="impact_level">Dampak pelayanan <span class="text-bad" aria-hidden="true">*</span></label>
           <select class="input {{if $p.Err "impact_level"}}input-error{{end}}" id="impact_level" name="impact_level">
             <option value="">Pilih</option>
@@ -95,7 +95,7 @@
           </select>
           {{with $p.Err "impact_level"}}<p class="error-text">{{.}}</p>{{end}}
         </div>
-        <div>
+        <div data-ask-field="impact">
           <label class="label" for="affected_scope">Yang terdampak <span class="text-bad" aria-hidden="true">*</span></label>
           <select class="input {{if $p.Err "affected_scope"}}input-error{{end}}" id="affected_scope" name="affected_scope">
             <option value="">Pilih</option>
@@ -103,13 +103,13 @@
           </select>
           {{with $p.Err "affected_scope"}}<p class="error-text">{{.}}</p>{{end}}
         </div>
-        <div>
+        <div data-ask-field="replacement">
           <label class="label" for="replacement_available">Perangkat pengganti</label>
           <select class="input" id="replacement_available" name="replacement_available">
             {{range labels "replacement"}}<option value="{{.Value}}" {{if eq .Value (index $d.Form "replacement_available")}}selected{{end}}>{{.Label}}</option>{{end}}
           </select>
         </div>
-        <div>
+        <div data-ask-field="since">
           <label class="label" for="incident_started">Sejak kapan?</label>
           <select class="input" id="incident_started" name="incident_started">
             {{range $d.Incident}}<option value="{{.Value}}" {{if eq .Value (index $d.Form "incident_started")}}selected{{end}}>{{.Label}}</option>{{end}}
@@ -118,7 +118,7 @@
       </div>
     </div>
 
-    <div class="card card-body">
+    <div class="card card-body" data-ask-field="photo">
       <label class="label" for="photos">Foto (opsional, maks {{$d.MaxFiles}})</label>
       <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{$d.MaxFiles}}">
       <div class="mt-2 grid grid-cols-4 gap-2" data-photo-preview></div>

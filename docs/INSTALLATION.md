@@ -96,6 +96,12 @@ Opsional. Isi `SIKAT_SIMRS_PEGAWAI_URL`, `SIKAT_SIMRS_TOKEN`, dan (bila perlu)
 `BALI_MANDARA_TOKEN`, dan `BALI_MANDARA_COOKIE` di `.env` aplikasi CSSD. Tanpa
 itu, form "Catat tiket" tetap berjalan tanpa saran nama.
 
+### Ruangan dari SIMRS
+
+Isi `SIKAT_SIMRS_RUANG_URL` (API `sysadmin/get-ruang`) dengan token/cookie yang sama.
+Setelah aplikasi dijalankan ulang, Admin memetakan departemen SIMRS ke unit di
+**Master Data › Ruangan › Ruangan dari SIMRS**. Tanpa URL ini, ruangan dikelola manual.
+
 ### Web Push (notifikasi ke HP/komputer)
 
 Opsional; tanpa konfigurasi ini notifikasi tetap tersedia di inbox aplikasi.

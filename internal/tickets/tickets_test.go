@@ -157,7 +157,7 @@ func TestParseCommon(t *testing.T) {
 	d, _, errs := tickets.ParseCommon(testutil.Form(map[string]string{
 		"reporter_name": " Ani ", "ticket_category_id": "3", "description": "Printer macet",
 		"impact_level": "1", "affected_scope": "2", "incident_started": "1h",
-	}), now)
+	}), now, tickets.AskAll)
 	if len(errs) != 0 || d.ReporterName != "Ani" || d.Replacement != priority.ReplacementUnknown ||
 		d.IncidentStartedAt == nil || !d.IncidentStartedAt.Equal(now.Add(-time.Hour)) {
 		t.Fatalf("parse salah: %+v %v", d, errs)
@@ -165,11 +165,24 @@ func TestParseCommon(t *testing.T) {
 	_, _, errs = tickets.ParseCommon(testutil.Form(map[string]string{
 		"impact_level": "9", "affected_scope": "0", "description": "ab", "replacement_available": "MUNGKIN",
 		"incident_started": "kemarin lusa", "reporter_phone": "<script>",
-	}), now)
+	}), now, tickets.AskAll)
 	for _, k := range []string{"reporter_name", "ticket_category_id", "impact_level", "affected_scope", "description", "replacement_available", "incident_started", "reporter_phone"} {
 		if errs[k] == "" {
 			t.Errorf("field %s harus error", k)
 		}
+	}
+
+	// Permintaan layanan (mis. amprah link Zoom): pertanyaan yang disembunyikan tidak wajib
+	// dan nilai kiriman diabaikan.
+	d, _, errs = tickets.ParseCommon(testutil.Form(map[string]string{
+		"reporter_name": "Ani", "ticket_category_id": "41", "description": "Link Zoom rapat komite, Kamis 10.00",
+		"impact_level": "2", "affected_scope": "4", "replacement_available": "NO", "incident_started": "1d", "asset_id": "7",
+	}), now, tickets.Ask{})
+	if len(errs) != 0 || d.Impact != 0 || d.Scope != 1 || d.Replacement != priority.ReplacementUnknown || d.IncidentStartedAt != nil || d.AssetID != 0 {
+		t.Fatalf("pertanyaan tersembunyi diabaikan: %+v %v", d, errs)
+	}
+	if got := (tickets.Ask{Impact: true, Since: true, Photo: true}).Fields(); got != "impact since photo" {
+		t.Errorf("Fields = %q", got)
 	}
 }
 
