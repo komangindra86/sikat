@@ -45,16 +45,12 @@ laporan Anda.
 
 ### Meminta perangkat atau sistem baru
 
-Permintaan perangkat atau sistem/aplikasi baru memakai **kajian kebutuhan**, bukan
-laporan gangguan.
-
-1. Siapkan dokumen kajian (PDF, Word, atau Excel, maks. 10 MB).
-2. Scan QR lapor, lalu pilih **Administrasi & Inventaris › Permintaan perangkat baru**
-   atau **System Developer › Usulan sistem atau fitur baru**. Form kajian terbuka.
-3. Isi nama, unit, jenis kebutuhan, judul, dan ringkasan, lampirkan dokumen, lalu
-   **Kirim kajian**.
-4. Simpan **link status** yang muncul. Di sana terlihat apakah kajian sudah
-   **diterima Admin IT**, beserta catatan dari admin bila ada.
+1. Scan QR lapor, lalu pilih **Administrasi & Inventaris › Permintaan perangkat baru**
+   atau **System Developer › Usulan sistem atau fitur baru**.
+2. Di **Jelaskan permintaannya**, tulis apa yang dibutuhkan, berapa banyak, dan
+   untuk apa, lalu kirim. Permintaan tercatat sebagai tiket; simpan link statusnya.
+3. Kepala Instalasi IT meninjau permintaan dan, bila perlu, menyusun kajian
+   kebutuhannya. Tidak perlu mengirim dokumen kajian lewat form.
 
 ---
 
@@ -68,7 +64,10 @@ aplikasi* / *Tambah ke Layar Utama*).
 
 Ringkasan: tiket **tersedia untuk saya** (sesuai kompetensi), **tiket saya**,
 sedang dikerjakan, tertunda, selesai bulan ini, tiket kritis, **SLA mendekati
-batas**, dan beban kerja tim.
+batas**, dan beban kerja tim. Panel **Kegiatan saya** menampilkan kegiatan Anda yang
+direncanakan atau sedang berlangsung; klik untuk membuka detailnya. Koordinator dan
+Kepala Instalasi melihat kegiatan semua petugas, dan Kepala juga melihat **Kajian
+belum selesai**.
 
 ### Antrean & mengambil tiket
 

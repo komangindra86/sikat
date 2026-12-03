@@ -30,6 +30,15 @@ type Handler struct {
 	OnView func(ctx context.Context, userID, ticketID int64)
 	// Employees (opsional): nama pegawai SIMRS untuk saran nama pelapor.
 	Employees EmployeeSource
+	// Kajian (opsional): kajian yang dibuat dari tiket, untuk panel di detail tiket.
+	Kajian func(ctx context.Context, ticketID int64) ([]KajianLink, error)
+}
+
+// KajianLink adalah kajian yang dibuat dari satu tiket.
+type KajianLink struct {
+	ID    int64
+	No    string
+	Title string
 }
 
 // Routes mendaftarkan rute di bawah /app/tickets.

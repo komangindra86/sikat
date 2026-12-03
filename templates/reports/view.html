@@ -71,6 +71,13 @@
         {{range labels "priority"}}<option value="{{.Value}}" {{if eq .Value $f.Priority}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     </div>
     {{end}}
+    {{if $d.Def.Uses "realisasi"}}
+    <div>
+      <label class="label" for="f-realisasi">Status realisasi</label>
+      <select class="input" id="f-realisasi" name="realisasi"><option value="">Semua status</option>
+        {{range labels "proposal_realization"}}<option value="{{.Value}}" {{if eq .Value $f.Realization}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    </div>
+    {{end}}
     {{if $d.Def.Uses "status"}}
     <div>
       <label class="label" for="f-status">Status tiket</label>

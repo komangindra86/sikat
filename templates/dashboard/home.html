@@ -52,6 +52,8 @@
 </section>
 {{end}}
 
+{{with .Data.Ongoing}}{{template "dash-ongoing" .}}{{end}}
+
 {{with .Data.Admin}}{{template "dash-admin" .}}{{end}}
 
 <div class="mt-8 grid gap-6 lg:grid-cols-3">
@@ -215,7 +217,8 @@
     <h2 id="ringkasan-koor" class="section-title">Tiket · {{$v.MonthLabel}}</h2>
     <a href="/app/reports/koordinator?{{$v.MonthQuery}}{{$v.FieldQuery}}" class="text-sm font-bold text-aksen hover:text-aksen">Laporan koordinator</a>
   </div>
-  {{if $v.Fields}}<p class="-mt-1 mb-2.5 text-sm text-muted-foreground">Bidang yang Anda koordinasi: <strong class="font-bold text-foreground">{{range $i, $n := $v.Fields}}{{if $i}}, {{end}}{{$n}}{{end}}</strong></p>
+  {{if $v.Head}}<p class="-mt-1 mb-2.5 text-sm text-muted-foreground">Ringkasan seluruh bidang.</p>
+  {{else if $v.Fields}}<p class="-mt-1 mb-2.5 text-sm text-muted-foreground">Bidang yang Anda koordinasi: <strong class="font-bold text-foreground">{{range $i, $n := $v.Fields}}{{if $i}}, {{end}}{{$n}}{{end}}</strong></p>
   {{else}}<p class="-mt-1 mb-2.5 text-sm text-warn">Anda belum ditetapkan sebagai koordinator bidang mana pun (Master Data › Bidang), sehingga angka di bawah mencakup semua bidang.</p>{{end}}
   <div class="metrics grid-cols-2 sm:grid-cols-4">
     {{template "metric" (dict "Href" (printf "/app/reports/bulanan?%s%s" $v.MonthQuery $v.FieldQuery) "Label" "Total tiket bulan ini" "Value" $v.MonthTotal "Dot" "")}}
@@ -264,6 +267,73 @@
 {{end}}
 
 {{/* ===== Dashboard admin: status sistem ===== */}}
+{{/* dash-ongoing: kajian belum selesai & kegiatan direncanakan/berlangsung; setiap baris menuju datanya. */}}
+{{define "dash-ongoing"}}
+<div class="mt-6 grid gap-6 {{if and .ShowKajian .ShowActivity}}lg:grid-cols-2{{end}}">
+  {{if .ShowKajian}}
+  <section class="card min-w-0" aria-labelledby="kajian-berjalan">
+    <div class="card-header">
+      <h2 id="kajian-berjalan" class="card-title">Kajian belum selesai</h2>
+      <a href="/app/kajian" class="text-sm font-bold text-aksen hover:text-aksen">Semua</a>
+    </div>
+    <div class="grid grid-cols-3 gap-2 px-4 pt-3 sm:px-5">
+      {{range .KajianCounts}}
+      <a href="/app/kajian?status={{.Status}}" class="rounded-lg border p-2 transition-colors hover:bg-accent">
+        <span class="block text-xs text-muted-foreground">{{label "proposal_realization" .Status}}</span>
+        <span class="block text-lg font-bold tabular-nums text-foreground">{{.Count}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{if .Kajian}}
+    <div class="mt-2 divide-y divide-border">
+      {{range .Kajian}}
+      <a href="/app/kajian/{{.ID}}#realisasi" class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent sm:px-5">
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-bold text-foreground">{{.Title}}</span>
+          <span class="text-xs text-muted-foreground">{{.No}}{{if .Department.Valid}} · {{.Department.String}}{{end}}{{if .Qty}} · {{.Distributed}}/{{.Qty}} diserahkan{{else}} · rincian belum diisi{{end}}</span>
+        </span>
+        <span class="badge badge-{{tone "proposal_realization" .Realization}} shrink-0">{{label "proposal_realization" .Realization}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{if gt .KajianTotal (len .Kajian)}}<a href="/app/kajian" class="block px-4 py-2.5 text-sm font-bold text-aksen hover:underline sm:px-5">Lihat {{.KajianTotal}} kajian</a>{{end}}
+    {{else}}<p class="px-4 py-6 text-center text-sm text-muted-foreground sm:px-5">Semua kajian sudah selesai.</p>{{end}}
+  </section>
+  {{end}}
+
+  {{if .ShowActivity}}
+  <section class="card min-w-0" aria-labelledby="kegiatan-berjalan">
+    <div class="card-header">
+      <h2 id="kegiatan-berjalan" class="card-title">Kegiatan {{if .ActivityAll}}berjalan{{else}}saya{{end}}</h2>
+      <a href="/app/activities" class="text-sm font-bold text-aksen hover:text-aksen">Semua</a>
+    </div>
+    <div class="grid grid-cols-2 gap-2 px-4 pt-3 sm:px-5">
+      {{range .ActCounts}}
+      <a href="/app/activities?status={{.Status}}" class="rounded-lg border p-2 transition-colors hover:bg-accent">
+        <span class="block text-xs text-muted-foreground">{{label "activity_status" .Status}}</span>
+        <span class="block text-lg font-bold tabular-nums text-foreground">{{.Count}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{if .Activities}}
+    <div class="mt-2 divide-y divide-border">
+      {{range .Activities}}
+      <a href="/app/activities/{{.ID}}" class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent sm:px-5">
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-bold text-foreground">{{.Title}}</span>
+          <span class="text-xs text-muted-foreground">{{.No}} · {{witaDate .Date}}{{if .LeadName.Valid}} · {{.LeadName.String}}{{end}}</span>
+        </span>
+        <span class="badge badge-{{tone "activity_status" .Status}} shrink-0">{{label "activity_status" .Status}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{if gt .ActivityTotal (len .Activities)}}<a href="/app/activities" class="block px-4 py-2.5 text-sm font-bold text-aksen hover:underline sm:px-5">Lihat semua kegiatan</a>{{end}}
+    {{else}}<p class="px-4 py-6 text-center text-sm text-muted-foreground sm:px-5">Tidak ada kegiatan yang direncanakan atau berlangsung.</p>{{end}}
+  </section>
+  {{end}}
+</div>
+{{end}}
+
 {{define "dash-admin"}}
 <section class="mt-6" aria-labelledby="status-sistem">
   <h2 id="status-sistem" class="section-title mb-2.5">Status sistem</h2>

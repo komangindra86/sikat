@@ -1,7 +1,7 @@
 {{template "base" .}}
 {{define "content"}}{{$d := .Data}}
 <h1 class="page-title">Laporan</h1>
-<p class="muted mt-1">Semua laporan dihitung otomatis dari tiket, kegiatan internal, dan riwayat perangkat. Dapat difilter dan diunduh sebagai Excel atau PDF.</p>
+<p class="muted mt-1">Semua laporan dihitung otomatis dari tiket, kegiatan internal, riwayat perangkat{{if .User.Can "proposal.manage"}}, dan kajian{{end}}. Dapat difilter dan diunduh sebagai Excel atau PDF.</p>
 {{if $d.OwnOnly}}
 <div class="flash flash-info mt-5"><span class="flex-1">Anda melihat laporan berisi pekerjaan Anda sendiri (tiket dan kegiatan tempat Anda menjadi penanggung jawab atau pendukung).</span></div>
 {{end}}

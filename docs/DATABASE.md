@@ -1,7 +1,7 @@
 # SIKAT — Rancangan Database
 
 > Status: **sesuai implementasi (PHASE 9).** Sumber kebenaran skema adalah migrasi
-> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00024); dokumen ini
+> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00026); dokumen ini
 > menjelaskan maksud & aturannya. `schema-draft.sql` adalah rancangan PHASE 0
 > (referensi sejarah; perbedaan dicatat di §0). Diagram relasi: [`ERD.md`](ERD.md).
 
@@ -25,6 +25,8 @@
 | 00015_uniform_codes | Kode lama diseragamkan ke format otomatis (UNT/RNG/BDG/KAT/ALS/SPR/PRK); `legacy_codes` (kode sebelum diseragamkan); `pending_reasons.requires_note` |
 | 00017_lapor_per_bidang | QR jenis `GLOBAL` (satu yang aktif, `active_global`); `it_categories.reporter_help` (penjelasan bidang untuk pelapor); jenis gangguan Mutu, hak akses, dan "Lainnya (bidang)"; `lapor_per_bidang_lama` (untuk Down) |
 | 00018_pegawai_dari_simrs | Tabel `employees` dihapus (nama pegawai diambil dari API pegawai SIMRS); jejak integrasi pegawai dihapus dan `EMPLOYEE` dibuang dari `entity_type` tabel integrasi. Down membuat ulang tabel kosong |
+| 00026_realisasi_kajian | `proposals.realization` (PLANNED/PARTIAL/DELIVERED/DONE, dihitung aplikasi dari rincian barang), tabel `proposal_items` (barang yang diminta: jumlah diminta, datang, diserahkan; CHECK datang ≤ diminta, diserahkan ≤ datang) dan `proposal_item_logs` (catatan barang datang/diserahkan: jumlah, tanggal, keterangan, pencatat). Down menghapus kedua tabel dan kolom status |
+| 00025_kepala_instalasi | Role `HEAD` (Kepala Instalasi IT) beserta preferensi notifikasinya; preferensi `PROPOSAL_SUBMITTED` dihapus. `proposals`: tambah `ticket_id` (tiket asal) dan `created_by` (penginput; kajian lama = admin penerima), `requester_name` opsional; hapus token, kontak, QR, dan status/penerimaan. Down mengembalikan kolom lama (kajian dianggap diterima, token NULL) dan memindahkan pengguna Kepala ke Admin IT |
 | 00024_form_per_jenis | `ticket_categories.ask_impact`, `ask_replacement`, `ask_since`, `ask_asset`, `ask_photo` (pertanyaan form lapor per jenis; bawaan TRUE) beserta pemetaan jenis bawaan. Down menghapus kolomnya |
 | 00023_amprah_zoom | Jenis gangguan "Amprah link Zoom meeting" (Pelayanan & Support, prioritas Rendah). Down menghapusnya bila belum dipakai, atau menonaktifkannya bila sudah dirujuk |
 | 00022_ruangan_simrs | Tabel `simrs_department_units` (pemetaan manual nomor departemen SIMRS → unit SIKAT; beberapa departemen boleh ke unit yang sama) dan konfigurasi ruangan: provider `SIMRS_API`, tiap 60 menit, `PREFER_SOURCE`. Down menghapus pemetaan dan mengembalikan ruangan ke sumber lokal (ruangan yang sudah diambil tetap ada) |
@@ -70,7 +72,7 @@ Tabel dari master prompt (✓) dan tambahan yang diperlukan (＋) beserta alasan
 
 | Tabel | | Isi | Catatan |
 |---|:-:|---|---|
-| `roles` | ✓ | ADMIN, COORDINATOR, TECHNICIAN | Permission di kode (matriks) |
+| `roles` | ✓ | HEAD, ADMIN, COORDINATOR, TECHNICIAN | Permission di kode (matriks); baris lain tidak punya hak akses |
 | `users` | ✓ | Akun petugas IT | Argon2id, lockout (`failed_login_count`, `locked_until`), wajib ganti password pertama kali |
 | `user_competencies` | ＋ | Petugas ↔ bidang | Filter antrean "sesuai kemampuan saya" (master prompt §10) |
 | `departments` | ✓ | Unit/bagian | `is_critical_service` → input otomatis mesin prioritas |
@@ -95,7 +97,9 @@ Tabel dari master prompt (✓) dan tambahan yang diperlukan (＋) beserta alasan
 | `qr_codes` | ✓ | Token QR ruangan/perangkat | CHECK target sesuai tipe; UNIQUE generated → **satu QR aktif per ruangan/perangkat**; regenerate = nonaktifkan lama + buat baru (`generation`, `replaced_by_id`) |
 | `asset_maintenance_histories` | ✓ | Timeline perbaikan/pemeliharaan perangkat | `repair_minutes` & `downtime_minutes` = generated column; UNIQUE (tiket, perangkat, siklus) mencegah entri ganda; CHECK sumber |
 | `spare_parts` | ✓ | Katalog sparepart + stok | `stock` ≥ 0 |
-| `proposals` | ＋ | Arsip kajian kebutuhan perangkat/sistem baru dari pemohon (tanpa login) | token link status disimpan sebagai SHA-256 (unik); dokumen PDF/Word/Excel di `storage/kajian` (`file_key`, `file_sha256`); CHECK status `RECEIVED` ⇔ `received_at` terisi |
+| `proposals` | ＋ | Arsip kajian kebutuhan perangkat/sistem baru, diinput Kepala Instalasi IT | `ticket_id` = tiket permintaan asal (opsional); `created_by` = penginput; dokumen PDF/Word/Excel di `storage/kajian` (`file_key`, `file_sha256`); `realization` = status realisasi (Belum terealisasi → Terealisasi sebagian → Menunggu distribusi → Selesai), dihitung ulang setiap rincian/catatan berubah |
+| `proposal_items` | ＋ | Barang yang diminta dalam kajian | `qty` diminta, `received_qty` datang, `distributed_qty` diserahkan ke user (penjumlahan `proposal_item_logs`, dikunci `FOR UPDATE`); hanya bisa dihapus bila belum ada catatan |
+| `proposal_item_logs` | ＋ | Catatan barang datang (`RECEIVED`) atau diserahkan ke user (`DISTRIBUTED`) | `happened_on` tidak boleh di masa depan; `note` wajib untuk penyerahan (unit/penerima); dibatalkan = dihapus (tercatat di jejak audit) |
 | `licenses` | ＋ | Lisensi perangkat lunak/layanan dan tanggal berakhirnya | `code` unik; `started_at` ≤ `expires_at`; index (`is_active`, `expires_at`) untuk pemeriksaan pengingat |
 | `maintenance_parts` | ✓ | Sparepart per entri pemeliharaan | `unit_cost`/`line_cost` arsip harga sebelum 00019 (tidak dipakai aplikasi) |
 | `asset_alerts` | ＋ | Peringatan kerusakan berulang + keputusan koordinator | UNIQUE generated → maks satu alert terbuka per perangkat; CHECK alert ditutup wajib punya keputusan |
@@ -287,7 +291,7 @@ dapat diubah admin. Master data rumah sakit (unit, ruangan, perangkat)
 
 | Data | Isi awal |
 |---|---|
-| `roles` | ADMIN, COORDINATOR, TECHNICIAN |
+| `roles` | ADMIN, COORDINATOR, TECHNICIAN; HEAD dari migrasi `00025` |
 | Akun admin | Dibuat lewat `sikat create-admin` (interaktif), tidak ada password default di kode |
 | `it_categories`, `ticket_categories`, `activity_types`, `pending_reasons` | Usulan daftar umum (dapat diedit sebelum go-live) — lihat pertanyaan terbuka |
 | `sla_calendars` | "24 jam" (default) dan "Jam kerja" (Senin–Jumat 08:00–16:00, Sabtu 08:00–12:00) |

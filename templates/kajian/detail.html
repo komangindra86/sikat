@@ -1,13 +1,15 @@
 {{template "base" .}}
 {{define "content"}}
-{{$d := .Data}}{{$k := $d.P}}{{$p := .}}
+{{$d := .Data}}{{$k := $d.P}}
 <nav class="mb-2 text-sm text-muted-foreground"><a href="/app/kajian" class="hover:underline">Kajian kebutuhan</a> › {{$k.No}}</nav>
-<div class="flex items-start justify-between gap-3">
-  <div class="min-w-0">
-    <div class="text-sm font-bold text-muted-foreground">{{$k.No}} · {{label "proposal_kind" $k.Kind}}</div>
-    <h1 class="page-title">{{$k.Title}}</h1>
+{{if .Errors}}<div class="flash flash-error mb-4" role="alert">Catatan belum tersimpan. <a class="font-bold underline" href="{{if .Err "item"}}#item-name{{else}}#catat{{end}}">Periksa isian yang ditandai</a>.</div>{{end}}
+<div class="min-w-0">
+  <div class="text-sm font-bold text-muted-foreground">{{$k.No}} · {{label "proposal_kind" $k.Kind}}</div>
+  <h1 class="page-title">{{$k.Title}}</h1>
+  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+    <span class="badge badge-{{tone "proposal_realization" $k.Realization}}">{{label "proposal_realization" $k.Realization}}</span>
+    {{if $k.ItemsQty}}<span class="text-sm text-muted-foreground">{{$k.ItemsReceived}} dari {{$k.ItemsQty}} datang · {{$k.ItemsDelivered}} diserahkan</span>{{end}}
   </div>
-  <span class="badge badge-{{tone "proposal_status" $k.Status}} shrink-0 text-sm">{{label "proposal_status" $k.Status}}</span>
 </div>
 
 <div class="mt-4 grid gap-4 lg:grid-cols-3">
@@ -23,33 +25,147 @@
     </div>
   </section>
 
-  <section class="card card-body" aria-labelledby="pemohon">
-    <h2 id="pemohon" class="section-title">Pemohon</h2>
-    <dl class="mt-2 space-y-1 text-sm">
-      <div class="flex gap-2"><dt class="w-24 shrink-0 text-muted-foreground">Nama</dt><dd class="font-bold">{{$k.RequesterName}}</dd></div>
-      <div class="flex gap-2"><dt class="w-24 shrink-0 text-muted-foreground">Unit</dt><dd>{{nullStr $k.DepartmentName}}</dd></div>
-      <div class="flex gap-2"><dt class="w-24 shrink-0 text-muted-foreground">Kontak</dt><dd>{{if $k.RequesterPhone.Valid}}{{$k.RequesterPhone.String}}{{else}}–{{end}}</dd></div>
-      <div class="flex gap-2"><dt class="w-24 shrink-0 text-muted-foreground">Masuk</dt><dd>{{wita $k.CreatedAt}}</dd></div>
+  <section class="card card-body" aria-labelledby="info">
+    <h2 id="info" class="section-title">Keterangan</h2>
+    <dl class="mt-2 space-y-2 text-sm">
+      <div><dt class="text-xs text-muted-foreground">Unit pengusul</dt><dd>{{nullStr $k.DepartmentName}}</dd></div>
+      <div><dt class="text-xs text-muted-foreground">Pengusul</dt><dd>{{nullStr $k.RequesterName}}</dd></div>
+      <div><dt class="text-xs text-muted-foreground">Tiket asal</dt><dd>{{if $k.TicketNo.Valid}}<a class="font-bold text-aksen hover:underline" href="/app/tickets/{{$k.TicketID.Int64}}">{{$k.TicketNo.String}}</a>{{else}}–{{end}}</dd></div>
+      <div><dt class="text-xs text-muted-foreground">Diinput oleh</dt><dd>{{nullStr $k.CreatedByName}}</dd></div>
+      <div><dt class="text-xs text-muted-foreground">Tanggal</dt><dd>{{wita $k.CreatedAt}}</dd></div>
     </dl>
   </section>
 </div>
 
-<section class="card card-body mt-4" aria-labelledby="penerimaan">
-  <h2 id="penerimaan" class="section-title">Penerimaan</h2>
-  {{if $k.Received}}
-  <p class="mt-2 text-sm">Diterima oleh <strong>{{nullStr $k.ReceivedByName}}</strong> pada {{wita $k.ReceivedAt.Time}}.</p>
-  {{with $k.ReceivedNote.String}}<div class="mt-2 text-sm"><div class="text-xs font-bold text-muted-foreground">Catatan untuk pemohon</div><p class="mt-1 whitespace-pre-line">{{.}}</p></div>{{end}}
+<section id="realisasi" class="card card-body mt-4" aria-labelledby="realisasi-judul">
+  <h2 id="realisasi-judul" class="section-title">Rincian &amp; realisasi barang</h2>
+  <p class="muted mt-1">Catat barang yang datang, lalu barang yang diserahkan ke unit/user. Kajian <strong>Selesai</strong> setelah semua barang diserahkan.</p>
+  {{if not $d.Items}}
+  <div class="mt-3">{{template "empty" "Rincian barang belum diisi. Tambahkan barang yang diminta di bawah."}}</div>
   {{else}}
-  <form method="post" action="/app/kajian/{{$k.ID}}/terima" class="mt-2 space-y-3">
-    {{template "csrf" .CSRFToken}}
-    <div>
-      <label class="label" for="received_note">Catatan untuk pemohon (opsional)</label>
-      <textarea class="input {{if $p.Err "received_note"}}input-error{{end}}" id="received_note" name="received_note" rows="2" maxlength="1000" placeholder="Mis. akan dibahas pada rapat anggaran berikutnya">{{index $d.Form "received_note"}}</textarea>
-      <p class="help">Tampil di link status kajian milik pemohon.</p>
-      {{with $p.Err "received_note"}}<p class="error-text">{{.}}</p>{{end}}
+  <div class="mt-3 space-y-2 md:hidden">
+    {{range $d.Items}}
+    <div class="rounded-lg border p-3 text-sm">
+      <div class="flex items-start justify-between gap-2">
+        <div class="font-bold">{{.Name}}</div>
+        {{if .Done}}<span class="badge badge-selesai shrink-0">Selesai</span>{{end}}
+      </div>
+      <div class="mt-1 text-muted-foreground">Diminta {{.Qty}} {{.Unit}} · datang {{.Received}} · diserahkan {{.Distributed}}</div>
+      {{if .Waiting}}<div class="text-xs font-bold text-warn">Belum datang {{.Waiting}} {{.Unit}}</div>{{end}}
     </div>
-    <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan…">Terima kajian</button>
-  </form>
+    {{end}}
+  </div>
+  <div class="mt-3 hidden overflow-x-auto md:block">
+    <table class="table">
+      <thead><tr><th>Barang</th><th class="text-right">Diminta</th><th class="text-right">Datang</th><th class="text-right">Diserahkan</th><th>Keterangan</th><th></th></tr></thead>
+      <tbody>
+      {{range $d.Items}}
+        <tr>
+          <td class="font-bold">{{.Name}}</td>
+          <td class="whitespace-nowrap text-right">{{.Qty}} {{.Unit}}</td>
+          <td class="whitespace-nowrap text-right">{{.Received}}</td>
+          <td class="whitespace-nowrap text-right">{{.Distributed}}</td>
+          <td class="text-sm">{{if .Done}}<span class="badge badge-selesai">Selesai</span>{{else if .Waiting}}<span class="text-warn">Belum datang {{.Waiting}}</span>{{if .Held}} · <span class="text-muted-foreground">{{.Held}} belum diserahkan</span>{{end}}{{else}}<span class="text-muted-foreground">{{.Held}} belum diserahkan</span>{{end}}</td>
+          <td class="text-right">{{if not .Received}}
+            <form method="post" action="/app/kajian/{{$k.ID}}/barang/{{.ID}}/hapus" data-confirm="Hapus {{.Name}} dari rincian kajian?">
+              {{template "csrf" $.CSRFToken}}<button type="submit" class="btn btn-ghost">Hapus</button>
+            </form>{{end}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    {{if $d.Items}}
+    <form method="post" action="/app/kajian/{{$k.ID}}/realisasi" id="catat" class="space-y-3 rounded-lg border p-3" novalidate>
+      {{template "csrf" .CSRFToken}}
+      <h3 class="font-bold">Catat realisasi</h3>
+      {{if or $d.CanReceive $d.CanDistribute}}
+      {{$f := $d.Form}}
+      <div class="grid gap-2 sm:grid-cols-2">
+        <label class="choice">
+          <input type="radio" name="kind" value="RECEIVED" class="sr-only" {{if eq (index $f "kind") "RECEIVED"}}checked{{end}} {{if not $d.CanReceive}}disabled{{end}}>
+          <span class="block font-bold text-foreground">Barang datang</span>
+          <span class="block text-xs">Diterima dari pengadaan/vendor</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="DISTRIBUTED" class="sr-only" {{if eq (index $f "kind") "DISTRIBUTED"}}checked{{end}} {{if not $d.CanDistribute}}disabled{{end}}>
+          <span class="block font-bold text-foreground">Diserahkan ke user</span>
+          <span class="block text-xs">Sudah dipasang/dipakai unit</span>
+        </label>
+      </div>
+      {{with $.Err "kind"}}<p class="error-text">{{.}}</p>{{end}}
+      <div>
+        <label class="label" for="log-item">Barang</label>
+        <select class="input {{if $.Err "item_id"}}input-error{{end}}" id="log-item" name="item_id">
+          {{range $d.Items}}{{if not .Done}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) (index $f "item_id")}}selected{{end}}>{{.Name}} · belum datang {{.Waiting}}, belum diserahkan {{.Held}}</option>{{end}}{{end}}
+        </select>
+        {{with $.Err "item_id"}}<p class="error-text">{{.}}</p>{{end}}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="label" for="log-qty">Jumlah</label>
+          <input class="input {{if $.Err "qty"}}input-error{{end}}" id="log-qty" name="qty" inputmode="numeric" value="{{index $f "qty"}}" {{if $.Err "qty"}}autofocus{{end}}>
+        </div>
+        <div>
+          <label class="label" for="log-on">Tanggal</label>
+          <input class="input {{if $.Err "happened_on"}}input-error{{end}}" id="log-on" name="happened_on" type="date" max="{{$d.Today}}" value="{{index $f "happened_on"}}">
+        </div>
+      </div>
+      {{with $.Err "qty"}}<p class="error-text">{{.}}</p>{{end}}
+      {{with $.Err "happened_on"}}<p class="error-text">{{.}}</p>{{end}}
+      <div>
+        <label class="label" for="log-note">Penerima / keterangan</label>
+        <input class="input {{if $.Err "note"}}input-error{{end}}" id="log-note" name="note" type="text" maxlength="500" value="{{index $f "note"}}" placeholder="Mis. Farmasi – Sari, atau no. BAST" aria-describedby="log-note-help" {{if $.Err "note"}}autofocus{{end}}>
+        <p id="log-note-help" class="help"><strong>Diserahkan ke user:</strong> wajib, isi unit dan nama penerima. <strong>Barang datang:</strong> opsional, mis. no. BAST/faktur.</p>
+        {{with $.Err "note"}}<p class="error-text">{{.}}</p>{{end}}
+      </div>
+      <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan…">Simpan catatan</button>
+      {{else}}
+      <p class="muted">Semua barang sudah diserahkan ke user.</p>
+      {{end}}
+    </form>
+    {{end}}
+
+    <form method="post" action="/app/kajian/{{$k.ID}}/barang" class="space-y-3 rounded-lg border p-3" novalidate>
+      {{template "csrf" .CSRFToken}}
+      <h3 class="font-bold">Tambah barang</h3>
+      <div>
+        <label class="label" for="item-name">Nama barang</label>
+        <input class="input {{if .Err "item"}}input-error{{end}}" id="item-name" name="item_name" type="text" maxlength="150" value="{{index $d.Form "item_name"}}" placeholder="Contoh: Tablet" {{if .Err "item"}}autofocus{{end}}>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="label" for="item-qty">Jumlah</label>
+          <input class="input" id="item-qty" name="item_qty" inputmode="numeric" value="{{index $d.Form "item_qty"}}">
+        </div>
+        <div>
+          <label class="label" for="item-unit">Satuan</label>
+          <input class="input" id="item-unit" name="item_unit" type="text" maxlength="30" value="{{index $d.Form "item_unit"}}" placeholder="unit">
+        </div>
+      </div>
+      {{with .Err "item"}}<p class="error-text">{{.}}</p>{{end}}
+      <button type="submit" class="btn btn-secondary" data-busy-text="Menyimpan…">Tambah barang</button>
+    </form>
+  </div>
+
+  {{if $d.Logs}}
+  <h3 class="mt-5 font-bold">Riwayat realisasi</h3>
+  <ul class="mt-2 divide-y text-sm">
+    {{range $d.Logs}}
+    <li class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="min-w-0">
+        <div><span class="badge badge-{{tone "proposal_log" .Kind}}">{{label "proposal_log" .Kind}}</span> <strong>{{.Qty}} {{.Unit}} {{.ItemName}}</strong></div>
+        <div class="text-xs text-muted-foreground">{{witaDate .On}}{{if .Note.Valid}} · {{.Note.String}}{{end}} · dicatat {{.ByName}}</div>
+      </div>
+      <form method="post" action="/app/kajian/{{$k.ID}}/realisasi/{{.ID}}/batal" data-confirm="Batalkan catatan {{label "proposal_log" .Kind}} {{.Qty}} {{.Unit}} {{.ItemName}}?">
+        {{template "csrf" $.CSRFToken}}<button type="submit" class="btn btn-ghost">Batalkan</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
   {{end}}
 </section>
 {{end}}

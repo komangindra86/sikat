@@ -134,6 +134,8 @@ type ticketInfo struct {
 	FieldName                      string
 	IsTriage                       bool
 	Department, Room, Asset        sql.NullString
+	// ProposalKind terisi = permintaan perangkat/sistem baru.
+	ProposalKind sql.NullString
 }
 
 func (t ticketInfo) location() string {
@@ -177,7 +179,7 @@ func (s *Service) fanOut(ctx context.Context, tx *sql.Tx, id int64, now time.Tim
 	if ev.TicketID.Valid {
 		ti = &ticketInfo{}
 		err := tx.QueryRowContext(ctx, `
-			SELECT t.ticket_no, t.priority, t.status, tc.name, t.it_category_id, ic.name, ic.is_triage, d.name, r.name, a.name
+			SELECT t.ticket_no, t.priority, t.status, tc.name, t.it_category_id, ic.name, ic.is_triage, d.name, r.name, a.name, tc.proposal_kind
 			  FROM tickets t
 			  JOIN ticket_categories tc ON tc.id = t.ticket_category_id
 			  JOIN it_categories ic ON ic.id = t.it_category_id
@@ -185,7 +187,7 @@ func (s *Service) fanOut(ctx context.Context, tx *sql.Tx, id int64, now time.Tim
 			  LEFT JOIN rooms r ON r.id = t.room_id
 			  LEFT JOIN assets a ON a.id = t.asset_id
 			 WHERE t.id = ?`, ev.TicketID.Int64).
-			Scan(&ti.No, &ti.Priority, &ti.Status, &ti.Category, &ti.ITCategoryID, &ti.FieldName, &ti.IsTriage, &ti.Department, &ti.Room, &ti.Asset)
+			Scan(&ti.No, &ti.Priority, &ti.Status, &ti.Category, &ti.ITCategoryID, &ti.FieldName, &ti.IsTriage, &ti.Department, &ti.Room, &ti.Asset, &ti.ProposalKind)
 		if err != nil {
 			return 0, 0, fmt.Errorf("tiket event: %w", err)
 		}
@@ -333,9 +335,16 @@ func (s *Service) recipients(ctx context.Context, tx *sql.Tx, ev outboxRow, ti *
 			coordArgs = []any{cid.Int64, ev.TicketID.Int64}
 		}
 	}
+	// Kepala Instalasi: dari tiket baru hanya yang prioritas Tinggi atau permintaan
+	// perangkat/sistem baru (tiket kritis lewat event Tiket kritis).
+	headScope := "TRUE"
+	if ev.Type == TicketCreated && (ti == nil || (ti.Priority != "HIGH" && !ti.ProposalKind.Valid)) {
+		headScope = "FALSE"
+	}
 	// Petugas & koordinator dibatasi cakupan; role lain (Admin): semua anggota role.
 	q += ` AND CASE r.code WHEN 'TECHNICIAN' THEN (TRUE` + techScope + `)
 	                       WHEN 'COORDINATOR' THEN (TRUE` + coordScope + `)
+	                       WHEN 'HEAD' THEN ` + headScope + `
 	                       ELSE TRUE END`
 	args = append(args, techArgs...)
 	args = append(args, coordArgs...)

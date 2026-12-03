@@ -79,6 +79,7 @@ type detailView struct {
 	Templates      []Template
 	Staff          []Option
 	SpareParts     []SparePart
+	Kajian         []KajianLink
 	Open           string // form yang dibuka kembali setelah error validasi
 	Form           map[string]string
 	MaxFiles       int
@@ -150,6 +151,12 @@ func (h *Handler) renderDetail(w http.ResponseWriter, r *http.Request, id int64,
 	}
 	if acts.Support {
 		if v.Staff, err = h.Service.StaffOptions(ctx); err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+	}
+	if h.Kajian != nil && u.Has(rbac.PermProposalManage) {
+		if v.Kajian, err = h.Kajian(ctx, id); err != nil {
 			h.Renderer.ServerError(w, r, err)
 			return
 		}

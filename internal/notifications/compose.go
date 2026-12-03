@@ -91,6 +91,11 @@ func compose(ev outboxRow, t *ticketInfo, actor, asset string) content {
 			c.Body = join("Di luar daftar jenis gangguan; pilih jenis yang tepat", "Prioritas "+prio, t.location())
 			c.PushBody = "Tiket baru perlu dipilah · " + t.No
 		}
+		if t.ProposalKind.Valid {
+			c.Title = "Permintaan baru " + t.No
+			c.Body = join(t.Category, t.location())
+			c.PushBody = "Permintaan kebutuhan baru · " + t.No
+		}
 	case TicketTransferred:
 		c.Title = "Tiket " + t.No + " dialihkan ke bidang " + t.FieldName
 		c.Body = join("Jenis: "+t.Category, "Oleh "+by, str(p, "note"), t.location())

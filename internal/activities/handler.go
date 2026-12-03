@@ -26,15 +26,29 @@ type Handler struct {
 }
 
 // Routes mendaftarkan rute di bawah /app/activities.
+// Kepala Instalasi (activity.view_all) hanya melihat; mencatat & mengubah butuh activity.create.
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/", h.list)
-	r.Get("/new", h.newForm)
-	r.Post("/", h.create)
 	r.Get("/attachments/{aid}", h.attachment)
 	r.Get("/{id}", h.detail)
-	r.Get("/{id}/edit", h.editForm)
-	r.Post("/{id}", h.update)
-	r.Post("/{id}/photos", h.photos)
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireCreate)
+		r.Get("/new", h.newForm)
+		r.Post("/", h.create)
+		r.Get("/{id}/edit", h.editForm)
+		r.Post("/{id}", h.update)
+		r.Post("/{id}/photos", h.photos)
+	})
+}
+
+func (h *Handler) requireCreate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !reqctx.UserFrom(r.Context()).Has(rbac.PermActivityCreate) {
+			h.Renderer.Error(w, r, http.StatusForbidden, "")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 type listData struct {
@@ -82,22 +96,20 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	u := reqctx.UserFrom(ctx)
 	q := r.URL.Query()
 	pager := web.NewPager(r, 30)
-	month := q.Get("bulan") // YYYY-MM (WITA); default bulan berjalan
-	now := time.Now().In(clock.Location)
-	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, clock.Location)
-	if t, err := time.ParseInLocation("2006-01", month, clock.Location); err == nil {
-		start = t
-	}
-	month = start.Format("2006-01")
+	// Tanpa filter: semua kegiatan. Filter bulan (YYYY-MM, WITA) dipakai setelah Terapkan.
+	month := ""
 	f := Filter{
-		From: start, To: start.AddDate(0, 1, -1), TypeID: atoi(q.Get("type_id")), ITCategoryID: atoi(q.Get("it_category_id")),
+		TypeID: atoi(q.Get("type_id")), ITCategoryID: atoi(q.Get("it_category_id")),
 		Status: q.Get("status"), Search: q.Get("q"), Limit: pager.PerPage, Offset: pager.Offset(),
 	}
-	all := u.Has(rbac.PermActivityAll)
+	all := u.Has(rbac.PermActivityAll) || u.Has(rbac.PermActivityView)
 	if all {
 		f.MemberID = atoi(q.Get("user_id"))
 	} else {
 		f.MemberID = u.ID // petugas melihat kegiatannya sendiri
+	}
+	if t, err := time.ParseInLocation("2006-01", q.Get("bulan"), clock.Location); err == nil {
+		f.From, f.To, month = t, t.AddDate(0, 1, -1), t.Format("2006-01")
 	}
 	list, total, err := h.Service.List(ctx, f)
 	if err != nil {

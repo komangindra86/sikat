@@ -28,7 +28,8 @@ const selectTicket = `
 	       t.assignee_id, au.full_name, t.created_by_user_id, cu.full_name, t.first_response_at, t.created_at,
 	       (SELECT COUNT(*) FROM attachments x WHERE x.ticket_id = t.id AND x.file_deleted_at IS NULL),
 	       t.work_started_at, t.pending_since, prs.label, t.resolved_at, t.closed_at, t.service_restored_at,
-	       t.resolution_action, t.resolution_result, t.resolution_note, t.reporter_feedback, t.cancel_reason, t.sla_cycle
+	       t.resolution_action, t.resolution_result, t.resolution_note, t.reporter_feedback, t.cancel_reason, t.sla_cycle,
+	       tc.proposal_kind
 	  FROM tickets t
 	  JOIN ticket_categories tc ON tc.id = t.ticket_category_id
 	  JOIN it_categories ic ON ic.id = t.it_category_id
@@ -51,7 +52,8 @@ func scanTicket(sc interface{ Scan(...any) error }) (Ticket, error) {
 		&t.Impact, &t.Scope, &t.Replacement, &t.CriticalService, &t.IncidentStartedAt,
 		&t.AssigneeID, &t.AssigneeName, &t.CreatedByID, &t.CreatedByName, &t.FirstResponseAt, &t.CreatedAt, &t.AttachmentCount,
 		&t.WorkStartedAt, &t.PendingSince, &t.PendingReason, &t.ResolvedAt, &t.ClosedAt, &t.ServiceRestoredAt,
-		&t.ResolutionAction, &t.ResolutionResult, &t.ResolutionNote, &t.ReporterFeedback, &t.CancelReason, &t.SLACycle)
+		&t.ResolutionAction, &t.ResolutionResult, &t.ResolutionNote, &t.ReporterFeedback, &t.CancelReason, &t.SLACycle,
+		&t.ProposalKind)
 	return t, err
 }
 
@@ -123,13 +125,12 @@ func (repository) attachments(ctx context.Context, db database.DBTX, ticketID in
 type categoryInfo struct {
 	itCategoryID    int64
 	defaultPriority string
-	proposalKind    sql.NullString
 }
 
 func (repository) category(ctx context.Context, db database.DBTX, id int64) (categoryInfo, bool, error) {
 	var c categoryInfo
-	err := db.QueryRowContext(ctx, `SELECT it_category_id, default_priority, proposal_kind FROM ticket_categories WHERE id = ? AND is_active = TRUE`, id).
-		Scan(&c.itCategoryID, &c.defaultPriority, &c.proposalKind)
+	err := db.QueryRowContext(ctx, `SELECT it_category_id, default_priority FROM ticket_categories WHERE id = ? AND is_active = TRUE`, id).
+		Scan(&c.itCategoryID, &c.defaultPriority)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, false, nil
 	}

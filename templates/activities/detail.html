@@ -12,7 +12,7 @@
       <span class="badge badge-lanjut">Kegiatan internal</span>
     </div>
   </div>
-  {{if .Data.CanEdit}}<a href="/app/activities/{{$a.ID}}/edit" class="btn btn-secondary">Ubah</a>{{end}}
+  {{if and .Data.CanEdit (.User.Can "activity.create")}}<a href="/app/activities/{{$a.ID}}/edit" class="btn btn-secondary">Ubah</a>{{end}}
 </div>
 
 <div class="mt-4 grid gap-4 lg:grid-cols-[1fr_20rem]">
@@ -39,11 +39,13 @@
         {{range .Data.Attachments}}<a href="/app/activities/attachments/{{.ID}}" target="_blank" rel="noopener"><img src="/app/activities/attachments/{{.ID}}" alt="Lampiran kegiatan" class="aspect-square w-full rounded-lg object-cover" loading="lazy"></a>{{end}}
       </div>
       {{else}}<p class="muted">Belum ada lampiran.</p>{{end}}
+      {{if .User.Can "activity.create"}}
       <form method="post" action="/app/activities/{{$a.ID}}/photos" enctype="multipart/form-data" class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center" novalidate>
         {{template "csrf" .CSRFToken}}
         <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{.Data.MaxFiles}}" aria-label="Pilih foto">
         <button type="submit" class="btn btn-secondary shrink-0" data-busy-text="Mengunggah…">Unggah</button>
       </form>
+      {{end}}
     </section>
   </div>
   <aside class="space-y-4">

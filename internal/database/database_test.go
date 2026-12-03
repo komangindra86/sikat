@@ -45,8 +45,8 @@ func TestMigrationsDownAndUp(t *testing.T) {
 	if _, err := m.Up(ctx); err != nil {
 		t.Fatalf("up ulang gagal: %v", err)
 	}
-	if n := testutil.Count(t, db, `SELECT COUNT(*) FROM roles`); n != 3 {
-		t.Fatalf("seed role harus 3, dapat %d", n)
+	if n := testutil.Count(t, db, `SELECT COUNT(*) FROM roles`); n != 4 {
+		t.Fatalf("seed role harus 4 (termasuk Kepala Instalasi), dapat %d", n)
 	}
 }
 
@@ -129,13 +129,13 @@ func TestUniformCodesMigration(t *testing.T) {
 		t.Fatalf("%d bidang belum berformat BDG-NN", n)
 	}
 
-	// Down 00024 s.d. 00016, lalu 00015 → nama dan kode lama kembali.
+	// Down 00026 s.d. 00016, lalu 00015 → nama dan kode lama kembali.
 	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
 	m, err := database.NewMigrator(db, mfs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range []string{"00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016", "00015"} {
+	for _, v := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016", "00015"} {
 		if _, err := m.Down(ctx); err != nil {
 			t.Fatalf("down %s: %v", v, err)
 		}
@@ -276,9 +276,9 @@ func TestBidangFungsiMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// down00016 membatalkan 00024 s.d. 00017 lebih dulu (migrasi terbaru) lalu 00016.
+	// down00016 membatalkan 00026 s.d. 00017 lebih dulu (migrasi terbaru) lalu 00016.
 	down00016 := func() error {
-		for _, want := range []string{"00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016"} {
+		for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016"} {
 			got, err := m.Down(ctx)
 			if err != nil {
 				return err
@@ -448,7 +448,7 @@ func TestLaporPerBidangMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -471,7 +471,7 @@ func TestLaporPerBidangMigration(t *testing.T) {
 	if n := testutil.Count(t, db, `SELECT COUNT(*) FROM ticket_categories WHERE name LIKE 'Lainnya (%' AND is_active`); n != 6 {
 		t.Fatalf("setelah up lagi, jenis Lainnya per bidang = %d, harus 6", n)
 	}
-	for _, want := range []string{"00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s kedua: %s %v", want, got, err)
 		}
@@ -502,7 +502,7 @@ func TestPegawaiDariSimrsMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023", "00022", "00021", "00020", "00019", "00018"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -564,7 +564,7 @@ func TestStokSparepartMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023", "00022", "00021", "00020", "00019"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -611,7 +611,7 @@ func TestLisensiMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023", "00022", "00021", "00020"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022", "00021", "00020"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -630,6 +630,17 @@ func TestKajianMigration(t *testing.T) {
 	db := testutil.DB(t) // sudah Up, termasuk 00021
 	ctx := context.Background()
 	now := time.Now().UTC()
+	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
+	m, err := database.NewMigrator(db, mfs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00026") {
+		t.Fatalf("down 00026: %s %v", got, err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00025") { // kembali ke skema kajian 00021
+		t.Fatalf("down 00025: %s %v", got, err)
+	}
 	if n := testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences p JOIN roles r ON r.id = p.role_id
 		WHERE p.event_type = 'PROPOSAL_SUBMITTED' AND r.code = 'ADMIN' AND p.channel = 'PUSH'`); n != 1 {
 		t.Fatal("admin menerima notifikasi kajian lewat push secara bawaan")
@@ -651,11 +662,6 @@ func TestKajianMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
-	m, err := database.NewMigrator(db, mfs)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, want := range []string{"00024", "00023", "00022", "00021"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
@@ -699,7 +705,7 @@ func TestRuanganSimrsMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023", "00022"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023", "00022"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -726,7 +732,7 @@ func TestAmprahZoomMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00024", "00023"} {
+	for _, want := range []string{"00026", "00025", "00024", "00023"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -775,13 +781,115 @@ func TestFormPerJenisMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00024") {
-		t.Fatalf("down 00024: %s %v", got, err)
+	for _, want := range []string{"00026", "00025", "00024"} {
+		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
+			t.Fatalf("down %s: %s %v", want, got, err)
+		}
 	}
 	if testutil.Count(t, db, `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ticket_categories' AND column_name LIKE 'ask\\_%'`) != 0 {
 		t.Fatal("down menghapus kolom pertanyaan")
 	}
 	if _, err := m.Up(ctx); err != nil {
 		t.Fatalf("up 00024 lagi: %v", err)
+	}
+}
+
+func TestKepalaInstalasiMigration(t *testing.T) {
+	db := testutil.DB(t) // sudah Up, termasuk 00025
+	ctx := context.Background()
+	now := time.Now().UTC()
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM roles WHERE code = 'HEAD' AND name = 'Kepala Instalasi IT'`) != 1 {
+		t.Fatal("role Kepala Instalasi IT tersedia")
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences p JOIN roles r ON r.id = p.role_id
+		WHERE r.code = 'HEAD' AND p.channel = 'PUSH' AND p.event_type IN ('TICKET_CREATED', 'TICKET_CRITICAL', 'SLA_BREACH')`) != 3 {
+		t.Fatal("Kepala menerima push tiket baru (disaring), tiket kritis, dan SLA terlewati")
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences WHERE event_type = 'PROPOSAL_SUBMITTED'`) != 0 {
+		t.Fatal("event kajian masuk tidak dipakai lagi")
+	}
+	var head, admin int64
+	if err := db.QueryRow(`SELECT id FROM roles WHERE code = 'HEAD'`).Scan(&head); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT id FROM roles WHERE code = 'ADMIN'`).Scan(&admin); err != nil {
+		t.Fatal(err)
+	}
+	res, err := db.Exec(`INSERT INTO users (role_id, username, full_name, password_hash, created_at, updated_at) VALUES (?, 'kepala', 'Kepala IT', 'x', ?, ?)`, head, now, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid, _ := res.LastInsertId()
+	// Kajian baru: tanpa token/status, dicatat pembuatnya.
+	if _, err := db.Exec(`INSERT INTO proposals (kind, title, summary, file_key, file_name, file_mime, file_size, file_sha256, created_by, created_at, updated_at)
+		VALUES ('SYSTEM', 'Modul antrean', '-', 'k.pdf', 'k.pdf', 'application/pdf', 1, UNHEX(SHA2('x', 256)), ?, ?, ?)`, uid, now, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO proposals (kind, title, summary, ticket_id, file_key, file_name, file_mime, file_size, file_sha256, created_at, updated_at)
+		VALUES ('SYSTEM', 'x', '-', 999999, 'k.pdf', 'k.pdf', 'application/pdf', 1, UNHEX(SHA2('x', 256)), ?, ?)`, now, now); err == nil {
+		t.Fatal("tiket asal kajian harus ada")
+	}
+
+	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
+	m, err := database.NewMigrator(db, mfs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00026") {
+		t.Fatalf("down 00026: %s %v", got, err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00025") {
+		t.Fatalf("down 00025: %s %v", got, err)
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM roles WHERE code = 'HEAD'`) != 0 ||
+		testutil.Count(t, db, `SELECT COUNT(*) FROM users WHERE id = ? AND role_id = ?`, uid, admin) != 1 {
+		t.Fatal("down menghapus role Kepala; penggunanya menjadi Admin IT")
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM proposals WHERE status = 'RECEIVED' AND received_by = ? AND requester_name = ''`, uid) != 1 ||
+		testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences WHERE event_type = 'PROPOSAL_SUBMITTED'`) != 3 {
+		t.Fatal("down: kajian dianggap sudah diterima, preferensi kajian masuk kembali")
+	}
+	if _, err := m.Up(ctx); err != nil {
+		t.Fatalf("up 00025 lagi: %v", err)
+	}
+}
+
+func TestRealisasiKajianMigration(t *testing.T) {
+	db := testutil.DB(t) // sudah Up, termasuk 00026
+	ctx := context.Background()
+	now := time.Now().UTC()
+	res, err := db.Exec(`INSERT INTO proposals (kind, title, summary, file_key, file_name, file_mime, file_size, file_sha256, created_at, updated_at)
+		VALUES ('DEVICE', 'Printer', '-', 'k.pdf', 'k.pdf', 'application/pdf', 1, UNHEX(SHA2('x', 256)), ?, ?)`, now, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, _ := res.LastInsertId()
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM proposals WHERE id = ? AND realization = 'PLANNED'`, pid) != 1 {
+		t.Fatal("kajian baru berstatus Belum terealisasi")
+	}
+	ins := `INSERT INTO proposal_items (proposal_id, name, qty, unit, received_qty, distributed_qty, created_at, updated_at) VALUES (?, 'Printer', ?, 'unit', ?, ?, ?, ?)`
+	for _, bad := range [][3]int{{0, 0, 0}, {2, 3, 0}, {2, 1, 2}} {
+		if _, err := db.Exec(ins, pid, bad[0], bad[1], bad[2], now, now); err == nil {
+			t.Errorf("jumlah tidak valid diterima: %v", bad)
+		}
+	}
+	if _, err := db.Exec(ins, pid, 2, 1, 1, now, now); err != nil {
+		t.Fatal(err)
+	}
+
+	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
+	m, err := database.NewMigrator(db, mfs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00026") {
+		t.Fatalf("down 00026: %s %v", got, err)
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('proposal_items', 'proposal_item_logs')`) != 0 ||
+		testutil.Count(t, db, `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'proposals' AND column_name = 'realization'`) != 0 {
+		t.Fatal("down menghapus rincian barang dan status realisasi")
+	}
+	if _, err := m.Up(ctx); err != nil {
+		t.Fatalf("up 00026 lagi: %v", err)
 	}
 }

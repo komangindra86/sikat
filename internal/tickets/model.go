@@ -63,31 +63,34 @@ type Ticket struct {
 	IsTriage bool
 	// ReportedCategoryName: jenis pilihan pelapor bila sudah dikoreksi.
 	ReportedCategoryName sql.NullString
-	Description          string
-	Impact               int
-	Scope                int
-	Replacement          string
-	CriticalService      bool
-	IncidentStartedAt    sql.NullTime
-	AssigneeID           sql.NullInt64
-	AssigneeName         sql.NullString
-	CreatedByID          sql.NullInt64 // petugas yang mencatat tiket (kosong = pelapor publik)
-	CreatedByName        sql.NullString
-	FirstResponseAt      sql.NullTime
-	CreatedAt            time.Time
-	AttachmentCount      int
-	WorkStartedAt        sql.NullTime
-	PendingSince         sql.NullTime
-	PendingReason        sql.NullString
-	ResolvedAt           sql.NullTime
-	ClosedAt             sql.NullTime
-	ServiceRestoredAt    sql.NullTime
-	ResolutionAction     sql.NullString
-	ResolutionResult     sql.NullString
-	ResolutionNote       sql.NullString
-	ReporterFeedback     sql.NullString
-	CancelReason         sql.NullString
-	SLACycle             int
+	// ProposalKind terisi (DEVICE/SYSTEM) = tiket permintaan perangkat/sistem baru;
+	// Kepala Instalasi dapat membuat kajian dari tiket ini.
+	ProposalKind      sql.NullString
+	Description       string
+	Impact            int
+	Scope             int
+	Replacement       string
+	CriticalService   bool
+	IncidentStartedAt sql.NullTime
+	AssigneeID        sql.NullInt64
+	AssigneeName      sql.NullString
+	CreatedByID       sql.NullInt64 // petugas yang mencatat tiket (kosong = pelapor publik)
+	CreatedByName     sql.NullString
+	FirstResponseAt   sql.NullTime
+	CreatedAt         time.Time
+	AttachmentCount   int
+	WorkStartedAt     sql.NullTime
+	PendingSince      sql.NullTime
+	PendingReason     sql.NullString
+	ResolvedAt        sql.NullTime
+	ClosedAt          sql.NullTime
+	ServiceRestoredAt sql.NullTime
+	ResolutionAction  sql.NullString
+	ResolutionResult  sql.NullString
+	ResolutionNote    sql.NullString
+	ReporterFeedback  sql.NullString
+	CancelReason      sql.NullString
+	SLACycle          int
 	// SLA diisi service untuk tampilan petugas (nil bila tiket tanpa kebijakan SLA).
 	SLA *sla.TicketRow
 }
@@ -246,8 +249,8 @@ type Category struct {
 	IsTriage       bool
 	// ITCategoryHelp: penjelasan bidang dengan bahasa awam untuk pelapor.
 	ITCategoryHelp sql.NullString
-	// ProposalKind terisi (DEVICE/SYSTEM) = di form lapor publik pilihan ini membuka
-	// form kajian kebutuhan, bukan membuat tiket.
+	// ProposalKind terisi (DEVICE/SYSTEM) = permintaan perangkat/sistem baru: Kepala
+	// Instalasi diberi tahu dan dapat membuat kajian dari tiketnya.
 	ProposalKind sql.NullString
 	// Ask: pertanyaan form yang berkaitan dengan jenis ini.
 	Ask Ask

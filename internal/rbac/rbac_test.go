@@ -21,6 +21,14 @@ func TestMatrix(t *testing.T) {
 		{RoleTechnician, PermTicketPriority, false},
 		{RoleTechnician, PermMasterManage, false},
 		{RoleTechnician, PermAssetView, true},
+		{RoleAdmin, PermProposalManage, false}, // kajian hanya diinput Kepala Instalasi
+		{RoleHead, PermProposalManage, true},
+		{RoleHead, PermUserManage, true},
+		{RoleHead, PermActivityView, true},
+		{RoleHead, PermActivityCreate, true},
+		{RoleHead, PermActivityAll, false}, // hanya mengubah kegiatan yang ia buat/pimpin
+		{RoleHead, PermTicketClaim, false},
+		{RoleHead, PermTicketCreate, false},
 		{"UNKNOWN", PermDashboard, false},
 	}
 	for _, c := range cases {

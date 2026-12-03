@@ -1,16 +1,14 @@
 // Package proposals menyimpan arsip kajian kebutuhan perangkat/sistem baru.
-// Pemohon (pegawai unit) mengirim dokumen kajian lewat QR lapor tanpa login;
-// setiap kajian masuk diterima oleh Admin IT. Tidak ada alur persetujuan:
-// kajian hanya diarsipkan beserta dokumennya.
+// Kajian diinput oleh Kepala Instalasi IT, boleh berasal dari tiket permintaan
+// perangkat/sistem baru, dan langsung tersimpan sebagai arsip beserta dokumennya.
+// Tidak ada alur persetujuan di SIKAT.
 package proposals
 
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -25,26 +23,15 @@ import (
 	"sikat/internal/attachments"
 	"sikat/internal/audit"
 	"sikat/internal/clock"
-	"sikat/internal/notifications"
 	"sikat/internal/rbac"
 	"sikat/internal/web"
-)
-
-// Status kajian.
-const (
-	StatusSubmitted = "SUBMITTED"
-	StatusReceived  = "RECEIVED"
 )
 
 // MaxFileBytes: batas ukuran dokumen kajian.
 const MaxFileBytes = 10 << 20
 
-// Error domain.
-var (
-	ErrNotFound = errors.New("kajian tidak ditemukan")
-	// ErrReceived: kajian sudah diterima (mis. oleh admin lain).
-	ErrReceived = errors.New("kajian sudah diterima")
-)
+// ErrNotFound: kajian (atau tiket asalnya) tidak ditemukan.
+var ErrNotFound = errors.New("kajian tidak ditemukan")
 
 // Proposal adalah satu kajian.
 type Proposal struct {
@@ -52,25 +39,24 @@ type Proposal struct {
 	Kind           string
 	Title          string
 	Summary        string
+	Realization    string // PLANNED/PARTIAL/DELIVERED/DONE
+	ItemsQty       int    // total barang diminta
+	ItemsReceived  int
+	ItemsDelivered int // total sudah diserahkan
 	DepartmentName sql.NullString
-	RequesterName  string
-	RequesterPhone sql.NullString
+	RequesterName  sql.NullString
+	TicketID       sql.NullInt64
+	TicketNo       sql.NullString
 	FileKey        string
 	FileName       string
 	FileMime       string
 	FileSize       int64
-	Status         string
-	ReceivedByName sql.NullString
-	ReceivedAt     sql.NullTime
-	ReceivedNote   sql.NullString
+	CreatedByName  sql.NullString
 	CreatedAt      time.Time
 }
 
 // No adalah nomor tampilan kajian.
 func (p Proposal) No() string { return fmt.Sprintf("KJN-%05d", p.ID) }
-
-// Received bernilai true bila kajian sudah diterima admin.
-func (p Proposal) Received() bool { return p.Status == StatusReceived }
 
 // SizeText adalah ukuran dokumen yang mudah dibaca ("850 KB", "2,4 MB").
 func (p Proposal) SizeText() string { return SizeText(p.FileSize) }
@@ -84,15 +70,113 @@ func SizeText(n int64) string {
 	return strings.Replace(strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64), ".", ",", 1) + " MB"
 }
 
-// Draft adalah isian form kajian dari pemohon.
+// Draft adalah isian form kajian.
 type Draft struct {
-	Kind           string
-	Title          string
-	Summary        string
-	DepartmentID   int64
-	RequesterName  string
-	RequesterPhone string
-	QRCodeID       int64
+	Kind          string
+	Title         string
+	Summary       string
+	DepartmentID  int64 // unit pengusul (opsional)
+	RequesterName string
+	TicketID      int64 // tiket permintaan asal (opsional)
+	Items         []ItemDraft
+}
+
+// ParseDraft membaca isian form kajian. form berisi nilai untuk diisi ulang.
+func ParseDraft(get func(string) string) (Draft, map[string]string, map[string]string) {
+	form := map[string]string{}
+	for _, k := range []string{"kind", "title", "summary", "department_id", "requester_name", "ticket_id"} {
+		form[k] = strings.TrimSpace(get(k))
+	}
+	errs := map[string]string{}
+	d := Draft{Kind: form["kind"], Title: form["title"], Summary: form["summary"], RequesterName: form["requester_name"]}
+	if !web.ValidLabel("proposal_kind", d.Kind) {
+		errs["kind"] = "Pilih jenis kebutuhan."
+	}
+	text := func(field, v, empty string, max int) {
+		switch {
+		case v == "" && empty != "":
+			errs[field] = empty
+		case utf8.RuneCountInString(v) > max:
+			errs[field] = fmt.Sprintf("Maksimal %d karakter.", max)
+		}
+	}
+	text("title", d.Title, "Isi judul kajian.", 200)
+	text("summary", d.Summary, "Isi ringkasan kebutuhan.", 2000)
+	text("requester_name", d.RequesterName, "", 120)
+	d.DepartmentID, _ = strconv.ParseInt(form["department_id"], 10, 64)
+	d.TicketID, _ = strconv.ParseInt(form["ticket_id"], 10, 64)
+	return d, form, errs
+}
+
+// Option adalah pilihan dropdown.
+type Option struct {
+	ID    int64
+	Label string
+}
+
+// Service mengelola kajian.
+type Service struct {
+	db    *sql.DB
+	clock clock.Clock
+	store attachments.Store
+}
+
+// NewService membuat Service. store: folder dokumen kajian.
+func NewService(db *sql.DB, c clock.Clock, store attachments.Store) *Service {
+	return &Service{db: db, clock: c, store: store}
+}
+
+// Store adalah penyimpanan dokumen kajian.
+func (s *Service) Store() attachments.Store { return s.store }
+
+// Departments mengembalikan unit aktif untuk pilihan unit pengusul.
+func (s *Service) Departments(ctx context.Context) ([]Option, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name FROM departments WHERE is_active = TRUE ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Option
+	for rows.Next() {
+		var o Option
+		if err := rows.Scan(&o.ID, &o.Label); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// Source adalah tiket permintaan asal kajian.
+type Source struct {
+	TicketID int64
+	TicketNo string
+	Category string
+}
+
+// FromTicket menyiapkan isian kajian dari tiket permintaan: jenis kebutuhan dari jenis
+// gangguan, judul & ringkasan dari isian pelapor, unit dan nama pelapor sebagai pengusul.
+func (s *Service) FromTicket(ctx context.Context, ticketID int64) (Source, map[string]string, error) {
+	var src Source
+	var kind, dept, reporter sql.NullString
+	var desc string
+	err := s.db.QueryRowContext(ctx, `
+		SELECT t.id, t.ticket_no, tc.name, tc.proposal_kind, t.description, COALESCE(t.department_id, t.reporter_department_id), t.reporter_name
+		  FROM tickets t JOIN ticket_categories tc ON tc.id = t.ticket_category_id
+		 WHERE t.id = ?`, ticketID).Scan(&src.TicketID, &src.TicketNo, &src.Category, &kind, &desc, &dept, &reporter)
+	if errors.Is(err, sql.ErrNoRows) {
+		return src, nil, ErrNotFound
+	}
+	if err != nil {
+		return src, nil, err
+	}
+	title := strings.TrimSpace(strings.SplitN(desc, "\n", 2)[0])
+	if utf8.RuneCountInString(title) > 120 {
+		title = string([]rune(title)[:117]) + "…"
+	}
+	form := map[string]string{"kind": kind.String, "title": title, "summary": desc,
+		"department_id": dept.String, "requester_name": reporter.String, "ticket_id": strconv.FormatInt(src.TicketID, 10)}
+	return src, form, nil
 }
 
 // File adalah dokumen kajian yang sudah diperiksa.
@@ -173,167 +257,92 @@ func cleanName(n string) string {
 	return n
 }
 
-// ParseDraft membaca isian form kajian. form berisi nilai untuk diisi ulang.
-func ParseDraft(get func(string) string) (Draft, map[string]string, map[string]string) {
-	form := map[string]string{}
-	for _, k := range []string{"kind", "title", "summary", "department_id", "requester_name", "requester_phone"} {
-		form[k] = strings.TrimSpace(get(k))
-	}
+// Create menyimpan dokumen dan data kajian yang diinput Kepala Instalasi sebagai arsip.
+func (s *Service) Create(ctx context.Context, u *rbac.User, d Draft, f File) (int64, map[string]string, error) {
 	errs := map[string]string{}
-	d := Draft{Kind: form["kind"], Title: form["title"], Summary: form["summary"],
-		RequesterName: form["requester_name"], RequesterPhone: form["requester_phone"]}
-	if !web.ValidLabel("proposal_kind", d.Kind) {
-		errs["kind"] = "Pilih jenis kebutuhan."
-	}
-	text := func(field, v, empty string, max int) {
-		switch {
-		case v == "" && empty != "":
-			errs[field] = empty
-		case utf8.RuneCountInString(v) > max:
-			errs[field] = fmt.Sprintf("Maksimal %d karakter.", max)
+	if d.DepartmentID > 0 {
+		var n int
+		if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM departments WHERE id = ? AND is_active = TRUE`, d.DepartmentID).Scan(&n); err != nil {
+			return 0, nil, err
+		}
+		if n == 0 {
+			errs["department_id"] = "Unit tidak ditemukan atau sudah tidak aktif."
 		}
 	}
-	text("title", d.Title, "Isi judul kajian.", 200)
-	text("summary", d.Summary, "Isi ringkasan kebutuhan.", 2000)
-	text("requester_name", d.RequesterName, "Isi nama Anda.", 120)
-	text("requester_phone", d.RequesterPhone, "", 30)
-	d.DepartmentID, _ = strconv.ParseInt(form["department_id"], 10, 64)
-	if d.DepartmentID <= 0 {
-		errs["department_id"] = "Pilih unit pemohon."
-	}
-	return d, form, errs
-}
-
-// Option adalah pilihan dropdown.
-type Option struct {
-	ID    int64
-	Label string
-}
-
-// Service mengelola kajian.
-type Service struct {
-	db    *sql.DB
-	clock clock.Clock
-	store attachments.Store
-}
-
-// NewService membuat Service. store: folder dokumen kajian.
-func NewService(db *sql.DB, c clock.Clock, store attachments.Store) *Service {
-	return &Service{db: db, clock: c, store: store}
-}
-
-// Store adalah penyimpanan dokumen kajian.
-func (s *Service) Store() attachments.Store { return s.store }
-
-// Departments mengembalikan unit aktif untuk pilihan unit pemohon.
-func (s *Service) Departments(ctx context.Context) ([]Option, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name FROM departments WHERE is_active = TRUE ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Option
-	for rows.Next() {
-		var o Option
-		if err := rows.Scan(&o.ID, &o.Label); err != nil {
-			return nil, err
+	if d.TicketID > 0 {
+		var n int
+		if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM tickets WHERE id = ?`, d.TicketID).Scan(&n); err != nil {
+			return 0, nil, err
 		}
-		out = append(out, o)
+		if n == 0 {
+			errs["ticket_id"] = "Tiket asal tidak ditemukan."
+		}
 	}
-	return out, rows.Err()
-}
-
-func newToken() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+	if len(d.Items) == 0 {
+		errs["items"] = "Isi minimal satu barang yang diminta."
 	}
-	return base64.RawURLEncoding.EncodeToString(b), nil
-}
-
-func validToken(t string) bool {
-	if len(t) != 43 {
-		return false
-	}
-	_, err := base64.RawURLEncoding.DecodeString(t)
-	return err == nil
-}
-
-func hashToken(t string) []byte {
-	sum := sha256.Sum256([]byte(t))
-	return sum[:]
-}
-
-// Submitted adalah hasil pengiriman kajian.
-type Submitted struct {
-	ID    int64
-	Token string // token link pemantauan (hanya diketahui pemohon)
-}
-
-// Submit menyimpan dokumen dan data kajian, lalu memberi tahu Admin IT.
-func (s *Service) Submit(ctx context.Context, d Draft, f File) (Submitted, map[string]string, error) {
-	var deptName string
-	err := s.db.QueryRowContext(ctx, `SELECT name FROM departments WHERE id = ? AND is_active = TRUE`, d.DepartmentID).Scan(&deptName)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Submitted{}, map[string]string{"department_id": "Unit tidak ditemukan atau sudah tidak aktif."}, nil
-	}
-	if err != nil {
-		return Submitted{}, nil, err
-	}
-	token, err := newToken()
-	if err != nil {
-		return Submitted{}, nil, err
+	if len(errs) > 0 {
+		return 0, errs, nil
 	}
 	now := s.clock.Now()
 	key, err := s.store.SaveExt(f.Data, now, f.Ext)
 	if err != nil {
-		return Submitted{}, nil, err
+		return 0, nil, err
 	}
 	sum := sha256.Sum256(f.Data)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		s.store.Remove(key)
-		return Submitted{}, nil, err
+		return 0, nil, err
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO proposals (public_token_hash, kind, title, summary, department_id, requester_name, requester_phone,
-		                       qr_code_id, file_key, file_name, file_mime, file_size, file_sha256, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		hashToken(token), d.Kind, d.Title, d.Summary, d.DepartmentID, d.RequesterName, nullStr(d.RequesterPhone),
-		nullInt(d.QRCodeID), key, f.Name, f.Mime, len(f.Data), sum[:], now, now)
+		INSERT INTO proposals (kind, title, summary, department_id, ticket_id, requester_name,
+		                       file_key, file_name, file_mime, file_size, file_sha256, created_by, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		d.Kind, d.Title, d.Summary, nullInt(d.DepartmentID), nullInt(d.TicketID), nullStr(d.RequesterName),
+		key, f.Name, f.Mime, len(f.Data), sum[:], u.ID, now, now)
 	if err != nil {
 		s.store.Remove(key)
-		return Submitted{}, nil, err
+		return 0, nil, err
 	}
 	id, _ := res.LastInsertId()
-	if _, err := notifications.Publish(ctx, tx, notifications.Event{
-		Type: notifications.ProposalSubmitted, DedupeKey: fmt.Sprintf("proposal:%d", id),
-		Payload: map[string]any{"proposal_id": id, "title": d.Title, "kind": d.Kind, "department": deptName, "requester": d.RequesterName},
-	}, now); err != nil {
+	if err := insertItems(ctx, tx, id, d.Items, now); err != nil {
 		s.store.Remove(key)
-		return Submitted{}, nil, err
+		return 0, nil, err
+	}
+	after := map[string]any{"kind": d.Kind, "title": d.Title, "file": f.Name, "items": len(d.Items)}
+	if d.TicketID > 0 {
+		after["ticket_id"] = d.TicketID
+	}
+	if err := audit.Record(ctx, tx, now, audit.Entry{Action: "proposal.create", EntityType: "proposals", EntityID: id,
+		ActorUserID: u.ID, After: after}); err != nil {
+		s.store.Remove(key)
+		return 0, nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		s.store.Remove(key)
-		return Submitted{}, nil, err
+		return 0, nil, err
 	}
-	return Submitted{ID: id, Token: token}, nil, nil
+	return id, nil, nil
 }
 
 const selectProposal = `
-	SELECT p.id, p.kind, p.title, p.summary, d.name, p.requester_name, p.requester_phone,
-	       p.file_key, p.file_name, p.file_mime, p.file_size, p.status, u.full_name, p.received_at, p.received_note, p.created_at
+	SELECT p.id, p.kind, p.title, p.summary, p.realization, COALESCE(pi.q, 0), COALESCE(pi.r, 0), COALESCE(pi.d, 0), d.name, p.requester_name, p.ticket_id, t.ticket_no,
+	       p.file_key, p.file_name, p.file_mime, p.file_size, u.full_name, p.created_at
 	  FROM proposals p
+	  LEFT JOIN (SELECT proposal_id, SUM(qty) q, SUM(received_qty) r, SUM(distributed_qty) d
+	               FROM proposal_items GROUP BY proposal_id) pi ON pi.proposal_id = p.id
 	  LEFT JOIN departments d ON d.id = p.department_id
-	  LEFT JOIN users u ON u.id = p.received_by`
+	  LEFT JOIN tickets t ON t.id = p.ticket_id
+	  LEFT JOIN users u ON u.id = p.created_by`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(r scanner) (Proposal, error) {
 	var p Proposal
-	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.DepartmentName, &p.RequesterName, &p.RequesterPhone,
-		&p.FileKey, &p.FileName, &p.FileMime, &p.FileSize, &p.Status, &p.ReceivedByName, &p.ReceivedAt, &p.ReceivedNote, &p.CreatedAt)
+	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.Realization, &p.ItemsQty, &p.ItemsReceived, &p.ItemsDelivered, &p.DepartmentName, &p.RequesterName, &p.TicketID, &p.TicketNo,
+		&p.FileKey, &p.FileName, &p.FileMime, &p.FileSize, &p.CreatedByName, &p.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -345,50 +354,13 @@ func (s *Service) Get(ctx context.Context, id int64) (Proposal, error) {
 	return scan(s.db.QueryRowContext(ctx, selectProposal+` WHERE p.id = ?`, id))
 }
 
-// GetByToken mengambil kajian dari token link pemantauan pemohon.
-func (s *Service) GetByToken(ctx context.Context, token string) (Proposal, error) {
-	if !validToken(token) {
-		return Proposal{}, ErrNotFound
-	}
-	return scan(s.db.QueryRowContext(ctx, selectProposal+` WHERE p.public_token_hash = ?`, hashToken(token)))
+// ByTicket mengembalikan kajian yang dibuat dari satu tiket (terbaru lebih dulu).
+func (s *Service) ByTicket(ctx context.Context, ticketID int64) ([]Proposal, error) {
+	return s.query(ctx, selectProposal+` WHERE p.ticket_id = ? ORDER BY p.id DESC`, ticketID)
 }
 
-// Filter untuk daftar kajian.
-type Filter struct {
-	Status string
-	Kind   string
-	Search string
-}
-
-// List mengembalikan kajian terbaru lebih dulu (belum diterima di atas) dan mengisi pager.Total.
-func (s *Service) List(ctx context.Context, f Filter, pager *web.Pager) ([]Proposal, error) {
-	where := []string{"1=1"}
-	var args []any
-	if web.ValidLabel("proposal_status", f.Status) {
-		where = append(where, "p.status = ?")
-		args = append(args, f.Status)
-	}
-	if web.ValidLabel("proposal_kind", f.Kind) {
-		where = append(where, "p.kind = ?")
-		args = append(args, f.Kind)
-	}
-	if q := strings.TrimSpace(f.Search); q != "" {
-		like := "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(q) + "%"
-		cond := "(p.title LIKE ? OR p.requester_name LIKE ? OR d.name LIKE ? OR p.summary LIKE ?"
-		args = append(args, like, like, like, like)
-		if n, err := strconv.ParseInt(strings.TrimLeft(strings.TrimPrefix(strings.ToUpper(q), "KJN-"), "0"), 10, 64); err == nil && n > 0 {
-			cond += " OR p.id = ?"
-			args = append(args, n)
-		}
-		where = append(where, cond+")")
-	}
-	cond := " WHERE " + strings.Join(where, " AND ")
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM proposals p LEFT JOIN departments d ON d.id = p.department_id`+cond, args...).
-		Scan(&pager.Total); err != nil {
-		return nil, err
-	}
-	rows, err := s.db.QueryContext(ctx, selectProposal+cond+` ORDER BY p.status = 'RECEIVED', p.created_at DESC, p.id DESC LIMIT ? OFFSET ?`,
-		append(args, pager.PerPage, pager.Offset())...)
+func (s *Service) query(ctx context.Context, q string, args ...any) ([]Proposal, error) {
+	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -404,43 +376,42 @@ func (s *Service) List(ctx context.Context, f Filter, pager *web.Pager) ([]Propo
 	return out, rows.Err()
 }
 
-// CountSubmitted adalah jumlah kajian yang belum diterima.
-func (s *Service) CountSubmitted(ctx context.Context) (int, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM proposals WHERE status = 'SUBMITTED'`).Scan(&n)
-	return n, err
+// Filter untuk daftar kajian.
+type Filter struct {
+	Kind        string
+	Realization string
+	Search      string
 }
 
-// Receive menandai kajian diterima Admin IT, dengan catatan opsional untuk pemohon.
-func (s *Service) Receive(ctx context.Context, id int64, u *rbac.User, note string) (map[string]string, error) {
-	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) > 1000 {
-		return map[string]string{"received_note": "Maksimal 1000 karakter."}, nil
+// List mengembalikan kajian terbaru lebih dulu dan mengisi pager.Total.
+func (s *Service) List(ctx context.Context, f Filter, pager *web.Pager) ([]Proposal, error) {
+	where := []string{"1=1"}
+	var args []any
+	if web.ValidLabel("proposal_kind", f.Kind) {
+		where = append(where, "p.kind = ?")
+		args = append(args, f.Kind)
 	}
-	now := s.clock.Now()
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
+	if web.ValidLabel("proposal_realization", f.Realization) {
+		where = append(where, "p.realization = ?")
+		args = append(args, f.Realization)
+	}
+	if q := strings.TrimSpace(f.Search); q != "" {
+		like := "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(q) + "%"
+		cond := "(p.title LIKE ? OR p.requester_name LIKE ? OR d.name LIKE ? OR p.summary LIKE ? OR t.ticket_no LIKE ?"
+		args = append(args, like, like, like, like, like)
+		if n, err := strconv.ParseInt(strings.TrimLeft(strings.TrimPrefix(strings.ToUpper(q), "KJN-"), "0"), 10, 64); err == nil && n > 0 {
+			cond += " OR p.id = ?"
+			args = append(args, n)
+		}
+		where = append(where, cond+")")
+	}
+	cond := " WHERE " + strings.Join(where, " AND ")
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM proposals p LEFT JOIN departments d ON d.id = p.department_id
+		LEFT JOIN tickets t ON t.id = p.ticket_id`+cond, args...).Scan(&pager.Total); err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
-	var status string
-	if err := tx.QueryRowContext(ctx, `SELECT status FROM proposals WHERE id = ? FOR UPDATE`, id).Scan(&status); errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
-	} else if err != nil {
-		return nil, err
-	}
-	if status != StatusSubmitted {
-		return nil, ErrReceived
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE proposals SET status = 'RECEIVED', received_by = ?, received_at = ?, received_note = ?, updated_at = ? WHERE id = ?`,
-		u.ID, now, nullStr(note), now, id); err != nil {
-		return nil, err
-	}
-	if err := audit.Record(ctx, tx, now, audit.Entry{Action: "proposal.receive", EntityType: "proposals", EntityID: id,
-		ActorUserID: u.ID, Before: map[string]any{"status": status}, After: map[string]any{"status": StatusReceived, "note": note}}); err != nil {
-		return nil, err
-	}
-	return nil, tx.Commit()
+	return s.query(ctx, selectProposal+cond+` ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?`,
+		append(args, pager.PerPage, pager.Offset())...)
 }
 
 func nullStr(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }

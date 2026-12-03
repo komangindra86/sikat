@@ -48,10 +48,13 @@ type Group struct {
 	Defs []Def
 }
 
-func groups() []Group {
+func groups(u *rbac.User) []Group {
 	var out []Group
 	idx := map[string]int{}
 	for _, d := range Defs {
+		if !d.AllowedFor(u) {
+			continue
+		}
 		i, ok := idx[d.Group]
 		if !ok {
 			i = len(out)
@@ -71,7 +74,7 @@ type indexData struct {
 func (h *Handler) index(w http.ResponseWriter, r *http.Request) {
 	u := reqctx.UserFrom(r.Context())
 	h.Renderer.Render(w, r, http.StatusOK, "reports/index", web.Page{Title: "Laporan", Nav: "reports",
-		Data: indexData{Groups: groups(), OwnOnly: !u.Has(rbac.PermReportAll)}})
+		Data: indexData{Groups: groups(u), OwnOnly: !u.Has(rbac.PermReportAll)}})
 }
 
 // Option untuk pilihan filter.
@@ -119,6 +122,10 @@ func (h *Handler) view(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	u := reqctx.UserFrom(ctx)
+	if !d.AllowedFor(u) {
+		h.Renderer.Error(w, r, http.StatusForbidden, "")
+		return
+	}
 	f, errs := ParseFilter(r.URL.Query(), h.Service.Now())
 	ownOnly := !u.Has(rbac.PermReportAll)
 	if ownOnly {
@@ -141,6 +148,9 @@ func (h *Handler) view(w http.ResponseWriter, r *http.Request) {
 	}
 	if !d.Uses(FStatus) {
 		f.Status = ""
+	}
+	if !d.Uses(FRealisasi) {
+		f.Realization = ""
 	}
 
 	t, err := h.Service.Run(ctx, d, f)
@@ -253,6 +263,9 @@ func (h *Handler) subtitle(ctx context.Context, f Filter, u *rbac.User, ownOnly 
 		parts = append(parts, "Status: Masih aktif")
 	} else if f.Status != "" {
 		parts = append(parts, "Status: "+web.Label("ticket_status", f.Status))
+	}
+	if f.Realization != "" {
+		parts = append(parts, "Realisasi: "+web.Label("proposal_realization", f.Realization))
 	}
 	out := parts[0]
 	for _, p := range parts[1:] {

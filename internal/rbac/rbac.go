@@ -10,6 +10,9 @@ const (
 	RoleAdmin       = "ADMIN"
 	RoleCoordinator = "COORDINATOR"
 	RoleTechnician  = "TECHNICIAN"
+	// RoleHead: Kepala Instalasi IT. Memantau seluruh pekerjaan, mencatat kegiatan,
+	// menginput kajian, dan mengelola sistem seperti Admin IT; tidak mengerjakan tiket.
+	RoleHead = "HEAD"
 )
 
 // Permission adalah hak akses atas satu kemampuan.
@@ -42,15 +45,21 @@ const (
 	PermMaintenanceReview Permission = "maintenance.review"
 	// PermSLAView: melihat dashboard SLA, eskalasi, dan laporan pelanggaran bulanan.
 	PermSLAView Permission = "sla.view"
-	// PermProposalManage: menerima dan mengarsipkan kajian kebutuhan perangkat/sistem baru.
+	// PermProposalManage: menginput dan membuka arsip kajian kebutuhan perangkat/sistem baru.
 	PermProposalManage Permission = "proposal.manage"
+	// PermActivityView: melihat kegiatan semua petugas (tanpa mengubah kegiatan orang lain).
+	PermActivityView Permission = "activity.view_all"
 )
 
 var matrix = map[string]map[Permission]bool{
 	RoleAdmin: set(
 		PermDashboard, PermAssetView, PermMasterManage, PermUserManage, PermConfigManage,
 		PermAuditView, PermTicketQueue, PermTicketCancel, PermReportAll, PermIntegration, PermSLAView,
-		PermProposalManage,
+	),
+	RoleHead: set(
+		PermDashboard, PermAssetView, PermMasterManage, PermUserManage, PermConfigManage,
+		PermAuditView, PermTicketQueue, PermTicketCancel, PermReportAll, PermIntegration, PermSLAView,
+		PermProposalManage, PermActivityView, PermActivityCreate,
 	),
 	RoleCoordinator: set(
 		PermDashboard, PermAssetView, PermTicketQueue, PermTicketClaim, PermTicketCreate, PermTicketTakeover,

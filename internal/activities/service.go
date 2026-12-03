@@ -183,9 +183,9 @@ func (s *Service) Get(ctx context.Context, id int64) (Activity, error) {
 	return a, err
 }
 
-// CanView: koordinator melihat semua; petugas hanya kegiatan yang ia ikuti/buat.
+// CanView: koordinator & Kepala Instalasi melihat semua; petugas hanya kegiatan yang ia ikuti/buat.
 func CanView(a Activity, u *rbac.User) bool {
-	if u.Has(rbac.PermActivityAll) {
+	if u.Has(rbac.PermActivityAll) || u.Has(rbac.PermActivityView) {
 		return true
 	}
 	if a.CreatedBy == u.ID {
@@ -278,7 +278,7 @@ func (s *Service) checkRefs(ctx context.Context, tx *sql.Tx, in *Input, errs map
 	people := append([]int64{in.LeadID}, in.SupportIDs...)
 	for _, uid := range people {
 		ok, err := exists(ctx, tx, `SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id
-			WHERE u.id = ? AND u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR')`, uid)
+			WHERE u.id = ? AND u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR','HEAD')`, uid)
 		if err != nil {
 			return 0, err
 		}
@@ -618,10 +618,10 @@ func (s *Service) Assets(ctx context.Context, dept, room, include int64) ([]Opti
 	return nil, nil
 }
 
-// Staff mengembalikan petugas & koordinator aktif.
+// Staff mengembalikan petugas, koordinator, dan Kepala Instalasi aktif (pelaksana kegiatan).
 func (s *Service) Staff(ctx context.Context) ([]Option, error) {
 	return s.options(ctx, `SELECT u.id, u.full_name, NULL FROM users u JOIN roles r ON r.id = u.role_id
-		WHERE u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR') ORDER BY u.full_name`)
+		WHERE u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR','HEAD') ORDER BY u.full_name`)
 }
 
 // MonthCount menghitung kegiatan selesai bulan berjalan (WITA) untuk user (0 = semua).

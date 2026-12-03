@@ -89,9 +89,9 @@ var Entities = []*Entity{
 				Help: "Tampil di bawah pilihan untuk membantu pelapor."},
 			{Column: "default_priority", Label: "Prioritas bawaan", Kind: KindEnum, Required: true, Choices: priorityChoices,
 				Default: "MEDIUM", InList: true, Help: "Dipakai bila tidak ada aturan prioritas yang cocok."},
-			{Column: "proposal_kind", Label: "Jalur", Kind: KindEnum, Choices: []Choice{
-				{"", "Tiket (bawaan)"}, {"DEVICE", "Kajian kebutuhan: perangkat baru"}, {"SYSTEM", "Kajian kebutuhan: sistem/aplikasi baru"},
-			}, Help: "Jalur kajian: di form lapor (QR), pilihan ini membuka form kajian kebutuhan (lampiran dokumen, diterima Admin IT), bukan membuat tiket. Form Catat tiket petugas tidak terpengaruh."},
+			{Column: "proposal_kind", Label: "Permintaan kebutuhan", Kind: KindEnum, Choices: []Choice{
+				{"", "Bukan (gangguan/layanan biasa)"}, {"DEVICE", "Permintaan perangkat baru"}, {"SYSTEM", "Permintaan sistem/aplikasi baru"},
+			}, Help: "Tiket jenis ini diberitahukan ke Kepala Instalasi IT, yang dapat membuat kajian kebutuhan langsung dari halaman tiket."},
 			{Column: "ask_impact", Label: "Tanyakan dampak pelayanan & yang terdampak", Kind: KindBool, Default: "1",
 				Help: "Matikan untuk permintaan layanan (mis. amprah link Zoom): kedua pertanyaan disembunyikan dan tiket dianggap tidak mengganggu pelayanan."},
 			{Column: "ask_replacement", Label: "Tanyakan perangkat pengganti", Kind: KindBool, Default: "1"},

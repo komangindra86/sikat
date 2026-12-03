@@ -40,6 +40,8 @@ type Summary struct {
 	Tech  *TechView
 	Coord *CoordView
 	Admin *AdminView
+	// Ongoing: kajian belum selesai & kegiatan berjalan (nil bila role tidak melihatnya).
+	Ongoing *OngoingView
 }
 
 // Handler menampilkan beranda.
@@ -140,6 +142,24 @@ func (h *Handler) summary(ctx context.Context, u *rbac.User) (Summary, error) {
 			return s, err
 		}
 		s.Admin = &v
+	case rbac.RoleHead:
+		// Kepala Instalasi: ringkasan pekerjaan seluruh bidang + status sistem.
+		if h.Tickets != nil && h.Reports != nil {
+			v, err := h.coordView(ctx, u, now)
+			if err != nil {
+				return s, err
+			}
+			v.Head = true
+			s.Coord = &v
+		}
+		v, err := h.adminView(ctx)
+		if err != nil {
+			return s, err
+		}
+		s.Admin = &v
+	}
+	if s.Ongoing, err = h.ongoing(ctx, u); err != nil {
+		return s, err
 	}
 	if u.Has(rbac.PermAuditView) {
 		logs, _, err := audit.List(ctx, h.DB, audit.Filter{Limit: 8})

@@ -5,6 +5,32 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 ## Belum dirilis
 
 ### Ditambahkan
+- **Laporan kajian** (menu Laporan › Kajian, khusus Kepala Instalasi; Excel/PDF seperti laporan lain). Filter: periode (tanggal kajian diinput), unit pengusul, dan status realisasi.
+  - **Kajian kebutuhan**: satu baris per barang (no. kajian, tanggal, judul, jenis, unit, tiket asal, barang, diminta, datang, diserahkan, belum datang, status realisasi) beserta total dan ringkasan jumlah kajian per status. Nomor kajian dan tiket bisa diklik.
+  - **Rekap kajian per unit**: jumlah kajian per unit pengusul menurut status realisasi, barang diminta dan diserahkan, serta persentase terpenuhi.
+- **Kajian dan kegiatan yang masih berjalan tampil di beranda.**
+  - **Kajian belum selesai** (Kepala Instalasi): jumlah Belum terealisasi, Terealisasi sebagian, dan Menunggu distribusi (klik = daftar kajian tersaring), serta kajian yang paling lama menunggu. Klik kajian langsung membuka bagian realisasinya.
+  - **Kegiatan berjalan** (Koordinator & Kepala: semua petugas; Petugas: **Kegiatan saya**): jumlah Direncanakan dan Berlangsung (klik = daftar kegiatan tersaring), serta kegiatan yang berlangsung lalu yang paling dekat tanggalnya. Klik kegiatan langsung membuka detailnya.
+- **Status realisasi kajian** (migrasi `00026_realisasi_kajian`): kajian mencatat barang yang diminta dan pemenuhannya sampai diserahkan ke user.
+  - Saat input kajian, isi rincian barang (nama, jumlah, satuan), mis. printer 2 unit dan tablet 1 unit. Minimal satu barang; barang lain bisa ditambahkan dari halaman kajian. Untuk sistem/aplikasi, isi modul atau fitur yang diminta.
+  - Di halaman kajian, Kepala Instalasi mencatat **Barang datang** (jumlah, tanggal, no. BAST/faktur) dan **Diserahkan ke user** (jumlah, tanggal, unit/penerima wajib). Jumlah tidak bisa melebihi yang diminta atau yang sudah datang. Catatan yang salah bisa dibatalkan.
+  - Status dihitung otomatis: **Belum terealisasi** (belum ada barang datang), **Terealisasi sebagian** (sebagian datang), **Menunggu distribusi** (semua datang, belum semuanya diserahkan), **Selesai** (semua sudah diserahkan ke user).
+  - Daftar kajian menampilkan status dan jumlah yang sudah diserahkan, dan bisa difilter menurut status. Setiap catatan tercatat di jejak audit. Kajian lama berstatus Belum terealisasi sampai rinciannya diisi.
+- **Role Kepala Instalasi IT** (migrasi `00025_kepala_instalasi`), sesuai struktur Instalasi IT: Kepala Instalasi, Koordinator, Petugas.
+  - Memantau seluruh pekerjaan: beranda ringkasan seluruh bidang, semua tiket, kegiatan semua petugas, laporan, SLA, perangkat.
+  - Dapat mencatat kegiatan (menjadi pelaksana utama) dan dipilih sebagai pelaksana kegiatan; hanya mengubah kegiatan yang ia buat atau pimpin.
+  - Sekaligus mengelola sistem seperti Admin IT (akun, master data, pengaturan, backup, jejak audit). Tidak mengambil tiket.
+  - Notifikasi bawaan (push): tiket baru berprioritas Tinggi, permintaan perangkat/sistem baru, tiket kritis, dan SLA terlewati. Dapat diubah di Pengaturan › Preferensi notifikasi.
+  - Admin IT tetap ada untuk pengelolaan sistem. Minimal harus tersisa satu Admin IT atau Kepala Instalasi aktif.
+
+### Diubah
+- **Daftar kegiatan menampilkan semua kegiatan** (terbaru lebih dulu), tidak lagi hanya bulan berjalan. Filter bulan, jenis, bidang, status, petugas, dan pencarian baru dipakai setelah menekan **Terapkan**; **Reset** kembali ke semua kegiatan.
+- **Alur kajian kebutuhan direvisi** (migrasi `00025_kepala_instalasi`): kajian hanya diinput oleh Kepala Instalasi IT dan langsung tersimpan sebagai arsip.
+  - Unit meminta perangkat/sistem baru lewat form lapor seperti biasa (**Permintaan perangkat baru**, **Usulan sistem atau fitur baru**); permintaan masuk sebagai tiket berprioritas Rendah dan Kepala Instalasi diberi tahu.
+  - Di detail tiket permintaan, Kepala menekan **Buat kajian**: jenis, judul, ringkasan, unit, dan pengusul terisi dari tiket; kajian tertaut ke tiketnya. Kajian juga bisa diinput tanpa tiket.
+  - Form kajian publik, link status pemohon (`/k/…`), langkah **Terima kajian**, dan notifikasi "Kajian baru masuk" dihapus. Kajian lama tetap ada, dicatat atas nama admin yang menerimanya.
+  - Kolom **Jalur** di Master Data › Jenis Gangguan menjadi **Permintaan kebutuhan**.
+- Pilihan role di halaman Pengguna dan Preferensi notifikasi hanya menampilkan role yang dikenali aplikasi; role yang ditambahkan manual di database tidak ditawarkan.
 - **Form lapor menyesuaikan jenis masalah** (migrasi `00024_form_per_jenis`): pertanyaan yang tidak berkaitan disembunyikan setelah pelapor memilih masalahnya, juga di form Catat tiket petugas.
   - Permintaan layanan (amprah link Zoom, pemindahan perangkat, hak akses, data indikator mutu, perubahan form) tidak menanyakan dampak pelayanan dan siapa yang terdampak; judul isian menjadi "Jelaskan permintaannya". Tiket dicatat tidak mengganggu pelayanan (prioritas Rendah).
   - Gangguan aplikasi/SIMRS tidak menanyakan perangkat pengganti dan perangkat; lupa password hanya menanyakan dampak; gangguan perangkat tetap menanyakan semuanya.

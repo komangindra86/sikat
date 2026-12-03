@@ -124,8 +124,11 @@ var labelGroups = map[string][]Option{
 	"proposal_kind": {
 		{"DEVICE", "Perangkat baru"}, {"SYSTEM", "Sistem/aplikasi baru"},
 	},
-	"proposal_status": {
-		{"SUBMITTED", "Belum diterima"}, {"RECEIVED", "Diterima"},
+	"proposal_realization": {
+		{"PLANNED", "Belum terealisasi"}, {"PARTIAL", "Terealisasi sebagian"}, {"DELIVERED", "Menunggu distribusi"}, {"DONE", "Selesai"},
+	},
+	"proposal_log": {
+		{"RECEIVED", "Barang datang"}, {"DISTRIBUTED", "Diserahkan ke user"},
 	},
 }
 
@@ -171,8 +174,11 @@ var tones = map[string]map[string]string{
 	"activity_status": {
 		"PLANNED": "idle", "IN_PROGRESS": "lanjut", "DONE": "selesai", "CANCELLED": "muted",
 	},
-	"proposal_status": {
-		"SUBMITTED": "warn", "RECEIVED": "selesai",
+	"proposal_realization": {
+		"PLANNED": "idle", "PARTIAL": "proses", "DELIVERED": "lanjut", "DONE": "selesai",
+	},
+	"proposal_log": {
+		"RECEIVED": "proses", "DISTRIBUTED": "selesai",
 	},
 }
 

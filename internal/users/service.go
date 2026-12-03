@@ -16,7 +16,7 @@ import (
 // Error aturan bisnis.
 var (
 	ErrSelfDeactivate = errors.New("Anda tidak dapat menonaktifkan akun Anda sendiri.")
-	ErrLastAdmin      = errors.New("Harus tersisa minimal satu Admin IT aktif.")
+	ErrLastAdmin      = errors.New("Harus tersisa minimal satu Admin IT atau Kepala Instalasi IT aktif.")
 	ErrSelfRole       = errors.New("Anda tidak dapat mengubah role akun Anda sendiri.")
 )
 
@@ -90,7 +90,7 @@ func (s *Service) checkRefs(ctx context.Context, tx *sql.Tx, in *Input, errs map
 			errs["department_id"] = "Unit tidak ditemukan atau nonaktif."
 		}
 	}
-	if role == rbac.RoleAdmin {
+	if role != "" && role != rbac.RoleTechnician && role != rbac.RoleCoordinator {
 		in.Competencies = nil // kompetensi hanya relevan untuk petugas & koordinator
 	}
 	var fresh []int64
@@ -213,7 +213,7 @@ func (s *Service) Update(ctx context.Context, actorID, id int64, get func(string
 				bizErr = ErrSelfRole
 				return nil
 			}
-			if before.RoleCode == rbac.RoleAdmin && before.IsActive {
+			if rbac.RoleHas(before.RoleCode, rbac.PermUserManage) && !rbac.RoleHas(role, rbac.PermUserManage) && before.IsActive {
 				n, err := s.repo.countActiveAdmins(ctx, tx)
 				if err != nil {
 					return err
@@ -264,7 +264,7 @@ func (s *Service) SetActive(ctx context.Context, actorID, id int64, active bool)
 			if id == actorID {
 				return ErrSelfDeactivate
 			}
-			if before.RoleCode == rbac.RoleAdmin {
+			if rbac.RoleHas(before.RoleCode, rbac.PermUserManage) {
 				n, err := s.repo.countActiveAdmins(ctx, tx)
 				if err != nil {
 					return err

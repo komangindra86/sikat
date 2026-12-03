@@ -19,7 +19,7 @@ flowchart LR
     AST["Perangkat & QR<br/>asset_categories, assets, qr_codes"]
     TKT["Tiket<br/>tickets, ticket_assignments,<br/>ticket_histories, ticket_comments,<br/>attachments, number_sequences"]
     SLA["Prioritas & SLA<br/>priority_rules, sla_policies,<br/>sla_calendars, sla_calendar_hours,<br/>sla_holidays, sla_escalations"]
-    MNT["Pemeliharaan<br/>asset_maintenance_histories,<br/>spare_parts, maintenance_parts,<br/>asset_alerts, licenses,<br/>proposals"]
+    MNT["Pemeliharaan<br/>asset_maintenance_histories,<br/>spare_parts, maintenance_parts,<br/>asset_alerts, licenses,<br/>proposals, proposal_items"]
     ACT["Kegiatan Internal<br/>internal_activities, activity_members"]
     NTF["Notifikasi<br/>outbox_events, notifications,<br/>push_subscriptions,<br/>notification_preferences"]
     INT["Integrasi<br/>integration_configs,<br/>integration_sync_logs,<br/>external_id_mappings"]
@@ -65,7 +65,7 @@ erDiagram
 
     roles {
         bigint id PK
-        varchar code UK "ADMIN, COORDINATOR, TECHNICIAN"
+        varchar code UK "HEAD, ADMIN, COORDINATOR, TECHNICIAN"
         varchar name
     }
     users {
@@ -336,6 +336,8 @@ erDiagram
     users |o--o{ asset_maintenance_histories : "petugas"
     asset_maintenance_histories ||--o{ maintenance_parts : "memakai"
     spare_parts ||--o{ maintenance_parts : "dipakai di"
+    proposals ||--o{ proposal_items : "barang diminta"
+    proposal_items ||--o{ proposal_item_logs : "datang/diserahkan"
     asset_maintenance_histories ||--o{ attachments : "foto"
     assets ||--o{ asset_alerts : "peringatan"
     tickets |o--o{ asset_alerts : "tiket pemicu terakhir"
@@ -379,14 +381,31 @@ erDiagram
     }
     proposals {
         bigint id PK
-        binary public_token_hash UK
         enum kind "DEVICE/SYSTEM"
         varchar title
         bigint department_id FK
-        varchar requester_name
+        bigint ticket_id FK "tiket asal (opsional)"
+        varchar requester_name "opsional"
         varchar file_key "storage/kajian"
-        enum status "SUBMITTED/RECEIVED"
-        bigint received_by FK
+        bigint created_by FK "Kepala Instalasi"
+        enum realization "PLANNED/PARTIAL/DELIVERED/DONE"
+    }
+    proposal_items {
+        bigint id PK
+        bigint proposal_id FK
+        varchar name
+        int qty "diminta"
+        int received_qty "datang"
+        int distributed_qty "diserahkan"
+    }
+    proposal_item_logs {
+        bigint id PK
+        bigint item_id FK
+        enum kind "RECEIVED/DISTRIBUTED"
+        int qty
+        date happened_on
+        varchar note "BAST / penerima"
+        bigint created_by FK
     }
     licenses {
         bigint id PK

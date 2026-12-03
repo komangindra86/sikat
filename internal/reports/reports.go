@@ -62,6 +62,8 @@ var Defs = []Def{
 	{"penyelesaian", "Waktu penyelesaian", "Kinerja & SLA", "Waktu sejak tiket masuk sampai diselesaikan (waktu kalender).", []string{FUnit, FBidang, FPetugas, FPrioritas}, durationReport(true)},
 	{"beban-kerja", "Beban kerja petugas", "Kinerja & SLA", "Penugasan tiket, penyelesaian, dan kegiatan internal per petugas.", []string{FUnit, FBidang, FPetugas}, runWorkload},
 	{"kegiatan", "Kegiatan internal", "Kegiatan", "Daftar kegiatan internal IT beserta pelaksana dan hasilnya.", []string{FUnit, FBidang, FPetugas}, runActivities},
+	{"kajian", "Kajian kebutuhan", "Kajian", "Daftar kajian beserta barang yang diminta, datang, dan diserahkan, serta status realisasinya.", []string{FUnit, FRealisasi}, runKajian},
+	{"kajian-unit", "Rekap kajian per unit", "Kajian", "Jumlah kajian per unit pengusul menurut status realisasi, dan persentase barang yang sudah diserahkan.", []string{FUnit, FRealisasi}, runKajianUnit},
 	{"sering-rusak", "Perangkat sering rusak", "Perangkat", "Perangkat dengan jumlah gangguan mencapai ambang kerusakan berulang pada periode.", []string{FUnit}, runRepeatDamage},
 	{"pemeliharaan", "Riwayat pemeliharaan", "Perangkat", "Seluruh riwayat pemeliharaan perangkat (dari tiket, kegiatan, dan input manual).", []string{FUnit, FPetugas}, runMaintenance},
 	{"downtime", "Downtime perangkat", "Perangkat", "Total waktu perangkat tidak dapat dipakai, dari riwayat pemeliharaan.", []string{FUnit}, runDowntime},

@@ -23,11 +23,11 @@ pengguna, pengaturan sistem, jejak audit, QR ruangan/perangkat, pengajuan
 tiket tanpa login, prioritas otomatis, pemantauan tiket pelapor, antrean & klaim
 tiket, pencatatan tiket via telepon/WA, alur kerja tiket lengkap (tunda, selesai,
 konfirmasi pelapor, ambil alih, prioritas manual), tutup otomatis, kegiatan internal IT,
-arsip kajian kebutuhan perangkat/sistem baru (dari form lapor QR, diterima Admin IT),
+arsip kajian kebutuhan perangkat/sistem baru (diinput Kepala Instalasi IT dari tiket permintaan) beserta status realisasi barangnya,
 riwayat & statistik perangkat, stok sparepart & biaya, deteksi perangkat sering rusak,
 SLA berbasis kalender kerja & hari libur, eskalasi otomatis, dashboard & laporan SLA bulanan,
 inbox notifikasi, Web Push (VAPID) dengan preferensi per role, PWA installable,
-dashboard per role, 15 laporan (termasuk laporan koordinator pengganti spreadsheet)
+dashboard per role, 15 laporan (termasuk laporan koordinator pengganti spreadsheet) ditambah laporan kajian untuk Kepala Instalasi
 dengan filter dan ekspor Excel/PDF, koordinator per bidang, triase & koreksi jenis gangguan,
 master ruangan dari API SIMRS (pemetaan departemen → unit), integrasi master data siap SIMRS lewat API (pemetaan external_id, perlindungan perubahan
 lokal, log & retry; panduan di [docs/INTEGRATION.md](docs/INTEGRATION.md)), backup harian

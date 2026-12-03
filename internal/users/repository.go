@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"sikat/internal/database"
+	"sikat/internal/rbac"
 )
 
 // ErrNotFound dikembalikan bila pengguna tidak ada.
@@ -92,8 +93,11 @@ func (repository) get(ctx context.Context, db database.DBTX, id int64, forUpdate
 	return u, rows.Err()
 }
 
+// roles mengembalikan role yang dikenali aplikasi (rbac). Baris lain di tabel roles
+// (mis. ditambahkan manual di database) tidak ditawarkan karena tidak punya hak akses.
 func (repository) roles(ctx context.Context, db database.DBTX) ([]Role, error) {
-	rows, err := db.QueryContext(ctx, `SELECT id, code, name FROM roles ORDER BY id`)
+	rows, err := db.QueryContext(ctx, `SELECT id, code, name FROM roles
+		ORDER BY FIELD(code, 'HEAD', 'COORDINATOR', 'TECHNICIAN', 'ADMIN'), id`)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +108,9 @@ func (repository) roles(ctx context.Context, db database.DBTX) ([]Role, error) {
 		if err := rows.Scan(&r.ID, &r.Code, &r.Name); err != nil {
 			return nil, err
 		}
-		out = append(out, r)
+		if rbac.ValidRole(r.Code) {
+			out = append(out, r)
+		}
 	}
 	return out, rows.Err()
 }
@@ -166,12 +172,13 @@ func (repository) countActive(ctx context.Context, db database.DBTX, table strin
 	return n, err
 }
 
-// countActiveAdmins menghitung admin aktif dengan mengunci baris-barisnya,
-// sehingga dua admin tidak bisa saling menonaktifkan secara bersamaan.
+// countActiveAdmins menghitung pengelola akun aktif (Admin IT & Kepala Instalasi IT)
+// dengan mengunci baris-barisnya, sehingga dua admin tidak bisa saling menonaktifkan
+// secara bersamaan.
 func (repository) countActiveAdmins(ctx context.Context, tx *sql.Tx) (int, error) {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id
-		 WHERE r.code = 'ADMIN' AND u.is_active = TRUE FOR UPDATE`)
+		 WHERE r.code IN ('ADMIN', 'HEAD') AND u.is_active = TRUE FOR UPDATE`)
 	if err != nil {
 		return 0, err
 	}

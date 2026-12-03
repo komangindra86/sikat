@@ -37,6 +37,8 @@ type DistRow struct {
 
 // CoordView: dashboard koordinator.
 type CoordView struct {
+	// Head: ringkasan seluruh bidang untuk Kepala Instalasi IT.
+	Head       bool
 	MonthLabel string
 	MonthQuery template.URL
 	// Triage: tiket aktif di bidang Triase yang menunggu dipilah (ditampilkan untuk

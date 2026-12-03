@@ -1,24 +1,26 @@
 {{template "base" .}}
 {{define "content"}}
 {{$d := .Data}}
-<div>
-  <h1 class="page-title">Kajian kebutuhan</h1>
-  <p class="muted mt-1">Arsip kajian permintaan perangkat dan sistem/aplikasi baru dari unit. Pemohon mengirim lewat form lapor (QR) dengan memilih <strong>Permintaan perangkat baru</strong> atau <strong>Usulan sistem atau fitur baru</strong>. Setiap kajian masuk diterima oleh Admin IT.</p>
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Kajian kebutuhan</h1>
+    <p class="muted mt-1">Arsip kajian perangkat dan sistem/aplikasi baru, diinput oleh Kepala Instalasi IT. Permintaan dari unit masuk sebagai tiket <strong>Permintaan perangkat baru</strong> atau <strong>Usulan sistem atau fitur baru</strong>; kajian dapat dibuat langsung dari tiket tersebut.</p>
+  </div>
+  <a href="/app/kajian/baru" class="btn btn-primary shrink-0">+ Input kajian</a>
 </div>
-{{if $d.Open}}<p class="mt-3 rounded-md border border-warn-solid/30 bg-warn-bg px-3 py-2 text-sm font-bold text-warn">{{$d.Open}} kajian belum diterima.</p>{{end}}
 
 <form method="get" class="filter-bar mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-  <div>
-    <label class="label" for="status">Status</label>
-    <select class="input" id="status" name="status"><option value="">Semua</option>{{range labels "proposal_status"}}<option value="{{.Value}}" {{if eq .Value $d.Filter.Status}}selected{{end}}>{{.Label}}</option>{{end}}</select>
-  </div>
   <div>
     <label class="label" for="kind">Jenis</label>
     <select class="input" id="kind" name="kind"><option value="">Semua</option>{{range labels "proposal_kind"}}<option value="{{.Value}}" {{if eq .Value $d.Filter.Kind}}selected{{end}}>{{.Label}}</option>{{end}}</select>
   </div>
   <div>
+    <label class="label" for="status">Realisasi</label>
+    <select class="input" id="status" name="status"><option value="">Semua</option>{{range labels "proposal_realization"}}<option value="{{.Value}}" {{if eq .Value $d.Filter.Realization}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  </div>
+  <div>
     <label class="label" for="q">Cari</label>
-    <input class="input" id="q" type="search" name="q" value="{{$d.Filter.Search}}" placeholder="Nomor / judul / unit / pemohon">
+    <input class="input" id="q" type="search" name="q" value="{{$d.Filter.Search}}" placeholder="Nomor / judul / unit / tiket">
   </div>
   <div class="flex items-end gap-2">
     <a href="/app/kajian" class="btn btn-ghost">Reset</a>
@@ -27,25 +29,20 @@
 </form>
 
 {{if not $d.Items}}
-<div class="mt-4">{{if or $d.Filter.Status $d.Filter.Kind $d.Filter.Search}}{{template "empty" "Tidak ada kajian yang cocok dengan filter."}}{{else}}{{template "empty" "Belum ada kajian masuk."}}{{end}}</div>
+<div class="mt-4">{{if or $d.Filter.Kind $d.Filter.Realization $d.Filter.Search}}{{template "empty" "Tidak ada kajian yang cocok dengan filter."}}{{else}}{{template "empty" "Belum ada kajian."}}{{end}}</div>
 {{else}}
 <div class="mt-4 space-y-3 md:hidden">
   {{range $d.Items}}
   <a href="/app/kajian/{{.ID}}" class="card card-body block hover:border-tema-garis">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0">
-        <div class="text-xs font-bold text-muted-foreground">{{.No}} · {{wita .CreatedAt}}</div>
-        <div class="font-bold text-foreground">{{.Title}}</div>
-      </div>
-      <span class="badge badge-{{tone "proposal_status" .Status}} shrink-0">{{label "proposal_status" .Status}}</span>
-    </div>
-    <div class="mt-1 text-sm text-muted-foreground">{{label "proposal_kind" .Kind}} · {{nullStr .DepartmentName}} · {{.RequesterName}}</div>
+    <div class="text-xs font-bold text-muted-foreground">{{.No}} · {{wita .CreatedAt}}</div>
+    <div class="flex items-start justify-between gap-2"><div class="font-bold text-foreground">{{.Title}}</div><span class="badge badge-{{tone "proposal_realization" .Realization}} shrink-0">{{label "proposal_realization" .Realization}}</span></div>
+    <div class="mt-1 text-sm text-muted-foreground">{{label "proposal_kind" .Kind}}{{if .DepartmentName.Valid}} · {{.DepartmentName.String}}{{end}}{{if .TicketNo.Valid}} · {{.TicketNo.String}}{{end}}</div>
   </a>
   {{end}}
 </div>
 <div class="card mt-4 hidden overflow-x-auto md:block">
   <table class="table">
-    <thead><tr><th>No</th><th>Masuk</th><th>Judul</th><th>Unit</th><th>Pemohon</th><th>Status</th></tr></thead>
+    <thead><tr><th>No</th><th>Tanggal</th><th>Judul</th><th>Unit pengusul</th><th>Tiket asal</th><th>Realisasi</th></tr></thead>
     <tbody>
     {{range $d.Items}}
       <tr>
@@ -53,8 +50,8 @@
         <td class="whitespace-nowrap">{{wita .CreatedAt}}</td>
         <td><a class="hover:underline" href="/app/kajian/{{.ID}}">{{.Title}}</a><div class="text-xs text-muted-foreground">{{label "proposal_kind" .Kind}}</div></td>
         <td>{{nullStr .DepartmentName}}</td>
-        <td>{{.RequesterName}}</td>
-        <td><span class="badge badge-{{tone "proposal_status" .Status}} whitespace-nowrap">{{label "proposal_status" .Status}}</span></td>
+        <td class="whitespace-nowrap">{{if .TicketNo.Valid}}<a class="text-aksen hover:underline" href="/app/tickets/{{.TicketID.Int64}}">{{.TicketNo.String}}</a>{{else}}–{{end}}</td>
+        <td><span class="badge badge-{{tone "proposal_realization" .Realization}}">{{label "proposal_realization" .Realization}}</span>{{if .ItemsQty}}<div class="mt-1 text-xs text-muted-foreground">{{.ItemsDelivered}}/{{.ItemsQty}} diserahkan</div>{{end}}</td>
       </tr>
     {{end}}
     </tbody>

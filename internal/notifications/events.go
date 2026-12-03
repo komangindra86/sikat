@@ -28,7 +28,8 @@ const (
 	RepeatDamage      = "REPEAT_DAMAGE"
 	// LicenseExpiry: lisensi mendekati atau melewati tanggal berakhir (Master Data › Lisensi).
 	LicenseExpiry = "LICENSE_EXPIRY"
-	// ProposalSubmitted: kajian kebutuhan perangkat/sistem baru dikirim pemohon.
+	// ProposalSubmitted: kajian dikirim pemohon lewat form publik (alur lama, sebelum
+	// migrasi 00025). Tidak lagi diterbitkan; tetap dikenali untuk notifikasi lama di inbox.
 	ProposalSubmitted = "PROPOSAL_SUBMITTED"
 	// Test: notifikasi uji dari halaman pengaturan (hanya ke pengirimnya, selalu push).
 	Test = "TEST"
@@ -41,7 +42,7 @@ type EventInfo struct {
 
 // Events adalah daftar event yang dapat diatur per role (urutan tampilan).
 var Events = []EventInfo{
-	{TicketCreated, "Tiket baru", "Petugas: hanya tiket sesuai kompetensinya (atau semua bila tanpa kompetensi). Tiket kritis memakai event \"Tiket kritis\"."},
+	{TicketCreated, "Tiket baru", "Petugas: hanya tiket sesuai kompetensinya (atau semua bila tanpa kompetensi). Kepala Instalasi: hanya tiket prioritas Tinggi serta permintaan perangkat/sistem baru. Tiket kritis memakai event \"Tiket kritis\"."},
 	{TicketCritical, "Tiket kritis", "Tiket berprioritas Kritis dibuat atau prioritasnya dinaikkan ke Kritis."},
 	{TicketClaimed, "Tiket diambil", "Petugas: dikirim ke petugas yang sesuai kompetensinya, agar tahu tiket sudah ditangani."},
 	{TicketStarted, "Tiket mulai dikerjakan", "Petugas: hanya anggota tim tiket."},
@@ -54,7 +55,6 @@ var Events = []EventInfo{
 	{SLABreach, "SLA terlewati", "Petugas: target respons → petugas sesuai kompetensi; target penyelesaian → anggota tim tiket."},
 	{RepeatDamage, "Perangkat sering rusak", "Perangkat mencapai ambang kerusakan berulang."},
 	{LicenseExpiry, "Lisensi segera habis", "30, 14, 7, dan 1 hari sebelum lisensi berakhir, pada hari berakhir, lalu tiap 7 hari sampai diperpanjang atau dinonaktifkan."},
-	{ProposalSubmitted, "Kajian baru masuk", "Pemohon mengirim kajian kebutuhan perangkat/sistem baru lewat QR lapor. Hanya Admin IT yang dapat membuka dan menerima kajian."},
 }
 
 // ValidEvent memeriksa jenis event yang dapat diatur.

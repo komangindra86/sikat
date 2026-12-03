@@ -354,3 +354,43 @@ func TestOutboxEventRetriedThenFailed(t *testing.T) {
 		t.Fatal("dedupe_key mencegah event ganda")
 	}
 }
+
+// Kepala Instalasi: dari tiket baru hanya prioritas Tinggi dan permintaan perangkat/sistem baru.
+func TestHeadNotifiedOfHighPriorityAndRequests(t *testing.T) {
+	w := setupWF(t)
+	ctx := context.Background()
+	n := notifSvc(w, nil)
+	head := testutil.CreateUser(t, w.db, "kepala", "HEAD", "password-kepala-123", false)
+	create := func(prio string) int64 {
+		t.Helper()
+		c, errs, err := w.svc.Create(ctx, w.draft(nonCritical), nil)
+		if err != nil || len(errs) > 0 {
+			t.Fatalf("%v %v", errs, err)
+		}
+		if _, err := w.db.Exec(`UPDATE tickets SET priority = ? WHERE id = ?`, prio, c.ID); err != nil {
+			t.Fatal(err)
+		}
+		process(t, n)
+		return c.ID
+	}
+	got := func(id int64) (title, ch string) {
+		_ = w.db.QueryRow(`SELECT title, channel FROM notifications WHERE user_id = ? AND ticket_id = ?`, head, id).Scan(&title, &ch)
+		return
+	}
+	if title, _ := got(create("MEDIUM")); title != "" {
+		t.Fatal("tiket prioritas Sedang tidak dikirim ke Kepala")
+	}
+	if title, ch := got(create("HIGH")); title == "" || ch != "PUSH" {
+		t.Fatalf("tiket prioritas Tinggi dikirim ke Kepala lewat push: %q %s", title, ch)
+	}
+	if _, err := w.db.Exec(`UPDATE ticket_categories SET proposal_kind = 'DEVICE' WHERE id = ?`, w.cat); err != nil {
+		t.Fatal(err)
+	}
+	id := create("LOW")
+	if title, _ := got(id); title == "" || title[:16] != "Permintaan baru " {
+		t.Fatalf("permintaan perangkat baru dikirim ke Kepala: %q", title)
+	}
+	if inbox(t, w, w.admin.ID, notifications.TicketCreated) != 0 {
+		t.Fatal("Admin IT tetap tidak menerima tiket baru")
+	}
+}

@@ -36,6 +36,7 @@ type Filter struct {
 	UserID       int64 // petugas (filter)
 	Priority     string
 	Status       string
+	Realization  string // status realisasi kajian
 
 	// FieldIDs membatasi ke beberapa bidang sekaligus (dashboard koordinator per bidang).
 	FieldIDs []int64
@@ -122,6 +123,10 @@ func ParseFilter(q url.Values, now time.Time) (Filter, map[string]string) {
 	case "NEW", "CLAIMED", "IN_PROGRESS", "PENDING", "RESOLVED", "CLOSED", "CANCELLED", "ACTIVE":
 		f.Status = s
 	}
+	switch s := q.Get("realisasi"); s {
+	case "PLANNED", "PARTIAL", "DELIVERED", "DONE":
+		f.Realization = s
+	}
 	return f, errs
 }
 
@@ -177,6 +182,9 @@ func (f Filter) Query() url.Values {
 	}
 	if f.Status != "" {
 		v.Set("status", f.Status)
+	}
+	if f.Realization != "" {
+		v.Set("realisasi", f.Realization)
 	}
 	return v
 }

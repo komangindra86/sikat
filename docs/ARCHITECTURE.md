@@ -112,7 +112,7 @@ internal/
   assets/            perangkat, kategori perangkat, alert kerusakan berulang
   maintenance/       riwayat pemeliharaan, sparepart & stok
   licenses/          pengingat lisensi yang mendekati/melewati tanggal berakhir
-  proposals/         arsip kajian kebutuhan perangkat/sistem baru (form publik, diterima Admin)
+  proposals/         arsip kajian kebutuhan perangkat/sistem baru (diinput Kepala Instalasi, boleh dari tiket)
   qrcodes/           token QR, PNG, cetak massal
   tickets/           pengajuan publik, detail, komentar, lampiran, nomor tiket
   assignments/       klaim, ambil alih, lepas, anggota pendukung
@@ -246,29 +246,33 @@ membaca data melalui query yang dibatasi token.
 
 ## 5. Model RBAC
 
-Tiga role sistem (`ADMIN`, `COORDINATOR`, `TECHNICIAN`). Pelapor **bukan** user.
+Empat role sistem (`HEAD` Kepala Instalasi IT, `ADMIN`, `COORDINATOR`, `TECHNICIAN`).
+Pelapor **bukan** user. Kepala Instalasi memantau semua pekerjaan dan memiliki hak
+kelola sistem seperti Admin; ia mencatat kegiatan tetapi tidak mengerjakan tiket (migrasi `00025`).
+Baris lain di tabel `roles` tidak punya hak akses dan tidak ditawarkan di form pengguna.
 Permission didefinisikan di kode sebagai matriks (mudah diuji & diaudit); tabel
 `roles` menyimpan role dan nama tampilannya. Admin mengelola akun dan menetapkan
 role.
 
-| Permission (contoh) | ADMIN | COORDINATOR | TECHNICIAN |
-|---|:-:|:-:|:-:|
-| `ticket.view_queue` | ✓ | ✓ | ✓ |
-| `ticket.claim` | – | ✓ | ✓ |
-| `ticket.take_over` | – | ✓ | – |
-| `ticket.change_priority` (wajib alasan) | – | ✓ | – |
-| `ticket.cancel` (wajib alasan) | ✓ | ✓ | – |
-| `ticket.update_own` (status, tindakan, foto, pendukung) | – | ✓ | ✓ |
-| `activity.create` | – | ✓ | ✓ |
-| `activity.manage_all` | – | ✓ | – |
-| `asset.view_history` | ✓ | ✓ | ✓ |
-| `report.view_all` | ✓ | ✓ | – |
-| `report.view_own` | – | – | ✓ |
-| `master.manage` (unit, ruangan, perangkat, kategori, QR) | ✓ | – | – |
-| `config.manage` (SLA, prioritas, notifikasi, sistem) | ✓ | – | – |
-| `user.manage` | ✓ | – | – |
-| `integration.manage` | ✓ | – | – |
-| `proposal.manage` (menerima & mengunduh kajian kebutuhan) | ✓ | – | – |
+| Permission (contoh) | HEAD | ADMIN | COORDINATOR | TECHNICIAN |
+|---|:-:|:-:|:-:|:-:|
+| `ticket.view_queue` | ✓ | ✓ | ✓ | ✓ |
+| `ticket.claim` | – | – | ✓ | ✓ |
+| `ticket.take_over` | – | – | ✓ | – |
+| `ticket.change_priority` (wajib alasan) | – | – | ✓ | – |
+| `ticket.cancel` (wajib alasan) | ✓ | ✓ | ✓ | – |
+| `ticket.update_own` (status, tindakan, foto, pendukung) | – | – | ✓ | ✓ |
+| `activity.create` | ✓ | – | ✓ | ✓ |
+| `activity.manage_all` | – | – | ✓ | – |
+| `activity.view_all` (lihat kegiatan semua petugas) | ✓ | – | – | – |
+| `asset.view_history` | ✓ | ✓ | ✓ | ✓ |
+| `report.view_all` | ✓ | ✓ | ✓ | – |
+| `report.view_own` | – | – | – | ✓ |
+| `master.manage` (unit, ruangan, perangkat, kategori, QR) | ✓ | ✓ | – | – |
+| `config.manage` (SLA, prioritas, notifikasi, sistem) | ✓ | ✓ | – | – |
+| `user.manage` | ✓ | ✓ | – | – |
+| `integration.manage` | ✓ | ✓ | – | – |
+| `proposal.manage` (input & unduh kajian kebutuhan) | ✓ | – | – | – |
 
 **Koordinator per bidang** (diputuskan 13/11/2026, migrasi `00009`): setiap bidang
 (`it_categories.coordinator_user_id`) memiliki tepat satu koordinator; satu
@@ -542,8 +546,9 @@ sequenceDiagram
     pengingat lisensi oleh worker `periksa-lisensi` tiap jam (`internal/licenses`,
     dedupe `license:<id>:<tanggal berakhir>:<tahap>`, tahap 30/14/7/1/0 hari lalu
     tiap 7 hari setelah berakhir; tanggal baru = pengingat mulai dari awal);
-    kajian kebutuhan saat pemohon mengirim kajian (`proposal:<id>`).
-  - Penerima: Koordinator/Admin = seluruh anggota role sesuai preferensi; Petugas
+    `PROPOSAL_SUBMITTED` tidak lagi diterbitkan sejak `00025` (kajian diinput Kepala).
+  - Penerima: Koordinator/Admin/Kepala = seluruh anggota role sesuai preferensi
+    (Kepala: `TICKET_CREATED` hanya prioritas Tinggi atau jenis dengan `proposal_kind`); Petugas
     dibatasi relevansi — tiket baru/kritis/diambil & SLA respons → kompetensi sesuai
     (atau tanpa kompetensi); mulai/tunda/selesai/dibuka ulang & SLA penyelesaian →
     anggota tim tiket. Pelaku dikecualikan.
@@ -576,7 +581,9 @@ sequenceDiagram
 - 15 laporan (master prompt §18): laporan koordinator, rekap bulanan, per bidang,
   per unit, per petugas, per prioritas, tertunda, SLA, waktu respons, waktu
   penyelesaian, beban kerja, kegiatan internal, perangkat sering rusak, riwayat
-  pemeliharaan, downtime.
+  pemeliharaan, downtime. Ditambah 2 laporan kajian (kajian kebutuhan per barang,
+  rekap per unit) yang hanya terlihat oleh pemegang `proposal.manage` (Kepala
+  Instalasi; `reports.defPerm`).
 - Filter: bulan / tahun / rentang tanggal (maks. 2 tahun), unit, bidang, petugas,
   prioritas, status. Batas periode dihitung dalam WITA lalu dikonversi ke UTC;
   pengelompokan per hari/bulan memakai offset tetap +8 jam (WITA tanpa DST).

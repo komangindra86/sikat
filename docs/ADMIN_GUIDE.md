@@ -16,7 +16,7 @@ Instalasi server: DEPLOYMENT.md.
    Daftar pegawai tidak diisi di SIKAT: saran nama pelapor saat petugas mencatat
    tiket diambil dari API pegawai SIMRS (sama dengan aplikasi CSSD), diatur tim
    server lewat `SIKAT_SIMRS_*` di `.env`.
-3. **Pengguna** → buat akun petugas & koordinator (password sementara, wajib
+3. **Pengguna** → buat akun Kepala Instalasi, koordinator & petugas (password sementara, wajib
    diganti saat login pertama), centang **kompetensi** (bidang) petugas.
 4. **QR Code** → *Buat semua QR ruangan* / QR perangkat → cetak → tempel.
    Pastikan alamat aplikasi (`SIKAT_BASE_URL`) sudah final sebelum mencetak.
@@ -29,10 +29,13 @@ Instalasi server: DEPLOYMENT.md.
 
 | Role | Dapat |
 |---|---|
+| Kepala Instalasi IT | Memantau semua: beranda seluruh bidang, semua tiket, kegiatan semua petugas, laporan, SLA, perangkat. Mencatat kegiatan sendiri. Input **kajian kebutuhan**. Juga semua hak Admin IT. Tidak mengambil tiket |
 | Admin IT | Akun, master data, QR, konfigurasi (SLA, prioritas, notifikasi), backup, jejak audit, laporan semua |
 | Koordinator IT | Semua tiket (fokus bidangnya), ambil alih/prioritas/batal/tutup tiket bidangnya, SLA, perangkat sering rusak, laporan semua |
 | Petugas IT | Antrean & tiket sendiri, kegiatan internal, laporan pribadi |
 
+- Harus tersisa minimal satu **Admin IT atau Kepala Instalasi IT** aktif. Pilihan role
+  hanya menampilkan role yang dikenali aplikasi.
 - **Reset password**: Pengguna → ubah → *Reset password*. Password sementara wajib
   diganti; semua session lama pengguna tersebut langsung berakhir.
 - **Nonaktifkan** akun pegawai yang keluar (bukan dihapus) — session-nya berakhir
@@ -55,20 +58,46 @@ Instalasi server: DEPLOYMENT.md.
 
 ### Kajian kebutuhan perangkat/sistem baru
 
-Permintaan perangkat atau sistem/aplikasi baru tidak dibuat sebagai tiket. Pemohon
-membuat dokumen kajian, lalu di form lapor (QR) memilih **Permintaan perangkat baru**
-(bidang Administrasi & Inventaris) atau **Usulan sistem atau fitur baru** (bidang
-System Developer). Pilihan itu membuka form kajian — tanpa login. Jenis gangguan
-lain bisa dijadikan jalur kajian lewat kolom **Jalur** di Master Data › Jenis Gangguan.
+Kajian hanya diinput oleh **Kepala Instalasi IT**. Unit meminta perangkat atau
+sistem/aplikasi baru lewat form lapor (QR) seperti biasa, dengan memilih
+**Permintaan perangkat baru** (Administrasi & Inventaris) atau **Usulan sistem atau
+fitur baru** (System Developer). Permintaan masuk sebagai tiket berprioritas Rendah
+tanpa pertanyaan dampak. Jenis lain bisa ditandai lewat kolom **Permintaan
+kebutuhan** di Master Data › Jenis Gangguan.
 
-1. Admin mendapat notifikasi **Kajian baru masuk**. Buka menu **Kajian**; kajian
-   yang belum diterima tampil paling atas.
-2. Buka kajian, baca ringkasannya, dan **Unduh dokumen** (PDF/Word/Excel).
-3. Tekan **Terima kajian**. Catatan opsional (mis. "dibahas pada rapat anggaran")
-   tampil di link status milik pemohon.
+1. Kepala mendapat notifikasi **Permintaan baru**. Buka tiketnya.
+2. Bila perlu ditindaklanjuti, tekan **Buat kajian** di panel Kajian. Jenis, judul,
+   ringkasan, unit, dan pengusul terisi dari tiket; sesuaikan bila perlu.
+3. Isi **Barang yang diminta** (nama, jumlah, satuan), mis. Printer 2 unit dan
+   Tablet 1 unit. Untuk sistem/aplikasi, isi modul atau fitur yang diminta.
+4. Lampirkan dokumen kajian (PDF/Word/Excel, maks. 10 MB), lalu **Simpan kajian**.
+   Kajian langsung tersimpan sebagai arsip dan tertaut ke tiketnya.
 
-Tidak ada persetujuan atau penolakan di SIKAT: kajian disimpan sebagai arsip dan
-bisa dicari menurut nomor, judul, unit, atau pemohon. Dokumen kajian disimpan di
+**Realisasi kajian.** Di bagian **Rincian & realisasi barang** pada halaman kajian:
+
+- Saat barang datang, pilih **Barang datang**, barangnya, jumlah, dan tanggal.
+  Keterangan bisa diisi no. BAST/faktur.
+- Saat barang dipasang/diserahkan ke unit, pilih **Diserahkan ke user** dan isi
+  unit/penerima di keterangan (wajib).
+- Jumlah tidak bisa melebihi yang diminta (datang) atau yang sudah datang
+  (diserahkan). Catatan yang salah dapat **Dibatalkan** dari riwayat; batalkan
+  penyerahan dulu sebelum membatalkan barang datangnya.
+- Barang bisa ditambah kapan saja, dan dihapus selama belum punya catatan.
+
+Status kajian dihitung otomatis:
+
+| Status | Artinya |
+|---|---|
+| Belum terealisasi | Belum ada barang yang datang (masih sebatas permintaan) |
+| Terealisasi sebagian | Sebagian barang sudah datang |
+| Menunggu distribusi | Semua barang sudah datang, belum semuanya diserahkan ke user |
+| Selesai | Semua barang sudah diserahkan ke user |
+
+Kajian juga bisa diinput tanpa tiket dari menu **Kajian** › **+ Input kajian**.
+Tidak ada persetujuan atau penolakan di SIKAT; kajian bisa dicari menurut nomor,
+judul, unit, atau nomor tiket, dan difilter menurut status realisasi. Rekapnya ada di
+**Laporan › Kajian**: **Kajian kebutuhan** (per barang: diminta, datang, diserahkan)
+dan **Rekap kajian per unit**, bisa diunduh Excel/PDF. Dokumen kajian disimpan di
 folder `storage/kajian` dan tidak dihapus otomatis.
 
 Gunakan laporan **Pemilahan jenis gangguan** secara berkala: keterangan pelapor

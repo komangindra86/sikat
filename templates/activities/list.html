@@ -6,13 +6,14 @@
     <h1 class="page-title">Kegiatan internal</h1>
     <p class="muted mt-1">Pekerjaan IT di luar tiket: maintenance, instalasi, rapat, proyek, dan lainnya.{{if not $d.All}} Menampilkan kegiatan Anda.{{end}}</p>
   </div>
-  <a href="/app/activities/new" class="btn btn-primary">+ Catat kegiatan</a>
+  {{if .User.Can "activity.create"}}<a href="/app/activities/new" class="btn btn-primary">+ Catat kegiatan</a>{{end}}
 </div>
 
 <form method="get" class="filter-bar mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
   <div>
     <label class="label" for="bulan">Bulan</label>
-    <input class="input" id="bulan" type="month" name="bulan" value="{{$d.Month}}">
+    <input class="input" id="bulan" type="month" name="bulan" value="{{$d.Month}}" aria-describedby="bulan-help">
+    <p id="bulan-help" class="help">Kosong = semua bulan</p>
   </div>
   <div>
     <label class="label" for="type_id">Jenis</label>
@@ -43,7 +44,7 @@
 </form>
 
 {{if not $d.Activities}}
-<div class="mt-4">{{template "empty" "Belum ada kegiatan pada periode ini."}}</div>
+<div class="mt-4">{{if or $d.Month $d.Filter.TypeID $d.Filter.ITCategoryID $d.Filter.Status $d.Filter.Search (and $d.All $d.Filter.MemberID)}}{{template "empty" "Tidak ada kegiatan yang cocok dengan filter."}}{{else}}{{template "empty" "Belum ada kegiatan."}}{{end}}</div>
 {{else}}
 <div class="mt-4 space-y-3 md:hidden">
   {{range $d.Activities}}

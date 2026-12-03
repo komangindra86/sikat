@@ -88,20 +88,11 @@
       {{with .Help}}{{if .Valid}}<p class="help mt-0.5" data-ket-bidang>{{.String}}</p>{{end}}{{end}}
       <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {{range .Items}}
-        {{if .ProposalKind.Valid}}
-        {{/* Jalur kajian: bukan tiket, membuka form kajian kebutuhan. */}}
-        <a href="/q/{{$d.Token}}/kajian?kind={{.ProposalKind.String}}" class="choice block no-underline" data-jalur-kajian>
-          <span class="block font-bold text-foreground">{{.Name}}</span>
-          {{if .HelpText.Valid}}<span class="block text-xs text-muted-foreground">{{.HelpText.String}}</span>{{end}}
-          <span class="mt-1 flex items-center gap-1 text-xs font-bold text-aksen">Kirim dokumen kajian<span class="icon size-4">{{template "icon" "caret-right"}}</span></span>
-        </a>
-        {{else}}
         <label class="choice">
           <input type="radio" name="ticket_category_id" value="{{.ID}}" class="sr-only" data-ask="{{.Ask.Fields}}" {{if eq (printf "%d" .ID) (index $d.Form "ticket_category_id")}}checked{{end}}>
           <span class="block font-bold text-foreground">{{.Name}}</span>
           {{if .HelpText.Valid}}<span class="block text-xs text-muted-foreground">{{.HelpText.String}}</span>{{end}}
         </label>
-        {{end}}
         {{end}}
       </div>
     </div>
@@ -111,7 +102,7 @@
 
   <div class="card card-body">
     <label class="label" for="description"><span data-ask-text="impact" data-text-off="Jelaskan permintaannya">Ceritakan kendalanya</span> <span class="text-bad" aria-hidden="true">*</span></label>
-    <textarea class="input {{if $p.Err "description"}}input-error{{end}}" id="description" name="description" rows="4" maxlength="2000" placeholder="Contoh: komputer mati sejak tadi pagi, sudah dicoba dinyalakan ulang" data-ask-placeholder="impact" data-placeholder-off="Tuliskan yang dibutuhkan, misalnya tanggal, jam, dan nama kegiatan" required>{{index $d.Form "description"}}</textarea>
+    <textarea class="input {{if $p.Err "description"}}input-error{{end}}" id="description" name="description" rows="4" maxlength="2000" placeholder="Contoh: komputer mati sejak tadi pagi, sudah dicoba dinyalakan ulang" data-ask-placeholder="impact" data-placeholder-off="Tuliskan yang dibutuhkan dan untuk apa. Untuk link Zoom: tanggal, jam, dan nama kegiatan" required>{{index $d.Form "description"}}</textarea>
     <p class="help">Jangan menuliskan nama pasien, nomor rekam medis, atau diagnosis.</p>
     {{with $p.Err "description"}}<p class="error-text">{{.}}</p>{{end}}
   </div>

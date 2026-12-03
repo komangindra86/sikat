@@ -315,7 +315,8 @@ func (s *Service) Preferences(ctx context.Context) ([]RolePrefs, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT r.code, r.name, p.event_type, p.channel
 		  FROM roles r LEFT JOIN notification_preferences p ON p.role_id = r.id
-		 ORDER BY FIELD(r.code, 'COORDINATOR', 'TECHNICIAN', 'ADMIN'), r.id`)
+		 WHERE r.code IN ('HEAD', 'COORDINATOR', 'TECHNICIAN', 'ADMIN')
+		 ORDER BY FIELD(r.code, 'HEAD', 'COORDINATOR', 'TECHNICIAN', 'ADMIN'), r.id`)
 	if err != nil {
 		return nil, err
 	}

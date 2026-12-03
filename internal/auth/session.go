@@ -126,6 +126,22 @@ func (g *Guard) RequirePasswordChanged(allowed ...string) func(http.Handler) htt
 	}
 }
 
+// RequireAny membatasi akses ke pengguna yang memiliki salah satu permission ps.
+func (g *Guard) RequireAny(ps ...rbac.Permission) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			u := reqctx.UserFrom(r.Context())
+			for _, p := range ps {
+				if u.Has(p) {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+			g.Forbidden(w, r)
+		})
+	}
+}
+
 // Require membatasi akses ke pengguna yang memiliki permission p.
 func (g *Guard) Require(p rbac.Permission) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
