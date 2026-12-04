@@ -802,8 +802,8 @@ func TestKepalaInstalasiMigration(t *testing.T) {
 		t.Fatal("role Kepala Instalasi IT tersedia")
 	}
 	if testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences p JOIN roles r ON r.id = p.role_id
-		WHERE r.code = 'HEAD' AND p.channel = 'PUSH' AND p.event_type IN ('TICKET_CREATED', 'TICKET_CRITICAL', 'SLA_BREACH')`) != 3 {
-		t.Fatal("Kepala menerima push tiket baru (disaring), tiket kritis, dan SLA terlewati")
+		WHERE r.code = 'HEAD' AND p.channel = 'PUSH' AND p.event_type IN ('TICKET_CREATED', 'TICKET_CRITICAL', 'SLA_BREACH', 'TICKET_ASSIGNED')`) != 4 {
+		t.Fatal("Kepala menerima push tiket baru (disaring), tiket kritis, SLA terlewati, dan tiket yang ditugaskan kepadanya")
 	}
 	if testutil.Count(t, db, `SELECT COUNT(*) FROM notification_preferences WHERE event_type = 'PROPOSAL_SUBMITTED'`) != 0 {
 		t.Fatal("event kajian masuk tidak dipakai lagi")

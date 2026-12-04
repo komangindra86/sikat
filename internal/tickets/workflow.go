@@ -665,7 +665,7 @@ func (s *Service) AddSupport(ctx context.Context, id int64, u *rbac.User, userID
 		}
 		var name, role string
 		err = tx.QueryRowContext(ctx, `SELECT u.full_name, r.code FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? AND u.is_active = TRUE`, userID).Scan(&name, &role)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && role != rbac.RoleTechnician && role != rbac.RoleCoordinator) {
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && role != rbac.RoleTechnician && role != rbac.RoleCoordinator && role != rbac.RoleHead) {
 			return ErrMemberInvalid
 		}
 		if err != nil {
@@ -999,11 +999,11 @@ func (s *Service) Members(ctx context.Context, id int64) ([]Member, error) {
 	return out, rows.Err()
 }
 
-// StaffOptions mengembalikan petugas & koordinator aktif (calon anggota pendukung).
+// StaffOptions mengembalikan petugas, koordinator, dan Kepala Instalasi aktif (calon anggota pendukung).
 func (s *Service) StaffOptions(ctx context.Context) ([]Option, error) {
 	return s.repo.options(ctx, s.db, `
 		SELECT u.id, u.full_name FROM users u JOIN roles r ON r.id = u.role_id
-		 WHERE u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR') ORDER BY u.full_name`)
+		 WHERE u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR','HEAD') ORDER BY u.full_name`)
 }
 
 // PendingReasons mengembalikan alasan tunda aktif.

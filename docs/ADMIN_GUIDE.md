@@ -29,7 +29,7 @@ Instalasi server: DEPLOYMENT.md.
 
 | Role | Dapat |
 |---|---|
-| Kepala Instalasi IT | Memantau semua: beranda seluruh bidang, semua tiket, kegiatan semua petugas, laporan, SLA, perangkat. Mencatat kegiatan sendiri. Input **kajian kebutuhan**. Juga semua hak Admin IT. Tidak mengambil tiket |
+| Kepala Instalasi IT | **Semua fitur**: beranda seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas, maintenance, laporan, SLA, perangkat, input **kajian kebutuhan**, dan semua hak Admin IT. Dapat diberi kompetensi bidang dan dipilih sebagai anggota tim tiket |
 | Admin IT | Akun, master data, QR, konfigurasi (SLA, prioritas, notifikasi), backup, jejak audit, laporan semua |
 | Koordinator IT | Semua tiket (fokus bidangnya), ambil alih/prioritas/batal/tutup tiket bidangnya, SLA, perangkat sering rusak, laporan semua |
 | Petugas IT | Antrean & tiket sendiri, kegiatan internal, laporan pribadi |

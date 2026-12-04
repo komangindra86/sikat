@@ -247,8 +247,10 @@ membaca data melalui query yang dibatasi token.
 ## 5. Model RBAC
 
 Empat role sistem (`HEAD` Kepala Instalasi IT, `ADMIN`, `COORDINATOR`, `TECHNICIAN`).
-Pelapor **bukan** user. Kepala Instalasi memantau semua pekerjaan dan memiliki hak
-kelola sistem seperti Admin; ia mencatat kegiatan tetapi tidak mengerjakan tiket (migrasi `00025`).
+Pelapor **bukan** user. Kepala Instalasi memiliki **semua permission** (`rbac.All`):
+memantau dan mengerjakan tiket, kegiatan, maintenance, kajian, serta hak kelola sistem
+seperti Admin (migrasi `00025`). Ia juga dihitung sebagai staf tiket (calon anggota tim,
+beban kerja, laporan kinerja petugas) dan dapat diberi kompetensi bidang.
 Baris lain di tabel `roles` tidak punya hak akses dan tidak ditawarkan di form pengguna.
 Permission didefinisikan di kode sebagai matriks (mudah diuji & diaudit); tabel
 `roles` menyimpan role dan nama tampilannya. Admin mengelola akun dan menetapkan
@@ -257,17 +259,17 @@ role.
 | Permission (contoh) | HEAD | ADMIN | COORDINATOR | TECHNICIAN |
 |---|:-:|:-:|:-:|:-:|
 | `ticket.view_queue` | ✓ | ✓ | ✓ | ✓ |
-| `ticket.claim` | – | – | ✓ | ✓ |
-| `ticket.take_over` | – | – | ✓ | – |
-| `ticket.change_priority` (wajib alasan) | – | – | ✓ | – |
+| `ticket.claim` | ✓ | – | ✓ | ✓ |
+| `ticket.take_over` | ✓ | – | ✓ | – |
+| `ticket.change_priority` (wajib alasan) | ✓ | – | ✓ | – |
 | `ticket.cancel` (wajib alasan) | ✓ | ✓ | ✓ | – |
-| `ticket.update_own` (status, tindakan, foto, pendukung) | – | – | ✓ | ✓ |
+| `ticket.update_own` (status, tindakan, foto, pendukung) | ✓ | – | ✓ | ✓ |
 | `activity.create` | ✓ | – | ✓ | ✓ |
-| `activity.manage_all` | – | – | ✓ | – |
+| `activity.manage_all` | ✓ | – | ✓ | – |
 | `activity.view_all` (lihat kegiatan semua petugas) | ✓ | – | – | – |
 | `asset.view_history` | ✓ | ✓ | ✓ | ✓ |
 | `report.view_all` | ✓ | ✓ | ✓ | – |
-| `report.view_own` | – | – | – | ✓ |
+| `report.view_own` | ✓ | – | – | ✓ |
 | `master.manage` (unit, ruangan, perangkat, kategori, QR) | ✓ | ✓ | – | – |
 | `config.manage` (SLA, prioritas, notifikasi, sistem) | ✓ | ✓ | – | – |
 | `user.manage` | ✓ | ✓ | – | – |

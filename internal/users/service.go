@@ -90,8 +90,8 @@ func (s *Service) checkRefs(ctx context.Context, tx *sql.Tx, in *Input, errs map
 			errs["department_id"] = "Unit tidak ditemukan atau nonaktif."
 		}
 	}
-	if role != "" && role != rbac.RoleTechnician && role != rbac.RoleCoordinator {
-		in.Competencies = nil // kompetensi hanya relevan untuk petugas & koordinator
+	if role != "" && role != rbac.RoleTechnician && role != rbac.RoleCoordinator && role != rbac.RoleHead {
+		in.Competencies = nil // kompetensi hanya relevan untuk yang mengerjakan tiket
 	}
 	var fresh []int64
 	for _, c := range in.Competencies {

@@ -1,10 +1,11 @@
 -- Struktur organisasi Instalasi IT: Kepala Instalasi, Koordinator, Petugas.
---   Role baru HEAD "Kepala Instalasi IT": memantau seluruh pekerjaan (tiket, kegiatan
---   semua petugas, laporan, SLA, perangkat), sekaligus mengelola sistem seperti Admin IT
---   (akun, master data, pengaturan, backup), dan satu-satunya yang menginput kajian.
---   Dapat mencatat kegiatan, tetapi tidak mengambil/mengerjakan tiket.
+--   Role baru HEAD "Kepala Instalasi IT" dengan semua hak akses (matriks di kode):
+--   memantau dan mengerjakan tiket, kegiatan, maintenance, laporan, SLA, perangkat,
+--   mengelola sistem seperti Admin IT (akun, master data, pengaturan, backup), dan
+--   satu-satunya yang menginput kajian.
 --   Notifikasi bawaan Kepala: tiket baru berprioritas Tinggi atau permintaan perangkat/
---   sistem baru (TICKET_CREATED, disaring di aplikasi), tiket kritis, dan SLA terlewati.
+--   sistem baru (TICKET_CREATED, disaring di aplikasi), tiket kritis, SLA terlewati, dan
+--   tiket yang ditugaskan kepadanya.
 --
 -- Alur kajian direvisi: kajian diinput Kepala Instalasi (boleh dari tiket permintaan)
 -- dan langsung tersimpan sebagai arsip. Form kajian publik, link pemantauan pemohon,
@@ -14,7 +15,7 @@
 
 -- +goose Up
 INSERT INTO roles (code, name, description, is_system, created_at, updated_at) VALUES
-  ('HEAD', 'Kepala Instalasi IT', 'Memantau seluruh pekerjaan IT, menginput kajian, dan mengelola sistem', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3));
+  ('HEAD', 'Kepala Instalasi IT', 'Semua hak akses: memantau dan mengerjakan seluruh pekerjaan IT, menginput kajian, dan mengelola sistem', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3));
 
 INSERT INTO notification_preferences (role_id, event_type, channel, updated_at)
 SELECT r.id, p.ev, p.ch, UTC_TIMESTAMP(3) FROM (
@@ -25,7 +26,7 @@ SELECT r.id, p.ev, p.ch, UTC_TIMESTAMP(3) FROM (
   UNION ALL SELECT 'TICKET_PENDING', 'NONE'
   UNION ALL SELECT 'TICKET_RESOLVED', 'NONE'
   UNION ALL SELECT 'TICKET_REOPENED', 'NONE'
-  UNION ALL SELECT 'TICKET_ASSIGNED', 'NONE'
+  UNION ALL SELECT 'TICKET_ASSIGNED', 'PUSH'
   UNION ALL SELECT 'TICKET_TRANSFERRED', 'NONE'
   UNION ALL SELECT 'SLA_WARNING', 'NONE'
   UNION ALL SELECT 'SLA_BREACH', 'PUSH'

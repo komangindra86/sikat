@@ -17,10 +17,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
   - Status dihitung otomatis: **Belum terealisasi** (belum ada barang datang), **Terealisasi sebagian** (sebagian datang), **Menunggu distribusi** (semua datang, belum semuanya diserahkan), **Selesai** (semua sudah diserahkan ke user).
   - Daftar kajian menampilkan status dan jumlah yang sudah diserahkan, dan bisa difilter menurut status. Setiap catatan tercatat di jejak audit. Kajian lama berstatus Belum terealisasi sampai rinciannya diisi.
 - **Role Kepala Instalasi IT** (migrasi `00025_kepala_instalasi`), sesuai struktur Instalasi IT: Kepala Instalasi, Koordinator, Petugas.
-  - Memantau seluruh pekerjaan: beranda ringkasan seluruh bidang, semua tiket, kegiatan semua petugas, laporan, SLA, perangkat.
-  - Dapat mencatat kegiatan (menjadi pelaksana utama) dan dipilih sebagai pelaksana kegiatan; hanya mengubah kegiatan yang ia buat atau pimpin.
-  - Sekaligus mengelola sistem seperti Admin IT (akun, master data, pengaturan, backup, jejak audit). Tidak mengambil tiket.
-  - Notifikasi bawaan (push): tiket baru berprioritas Tinggi, permintaan perangkat/sistem baru, tiket kritis, dan SLA terlewati. Dapat diubah di Pengaturan › Preferensi notifikasi.
+  - **Membuka semua fitur**: beranda ringkasan seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas (termasuk mengubahnya), maintenance, laporan, SLA, perangkat, dan kajian.
+  - Dihitung sebagai staf tiket: dapat diberi kompetensi bidang, dipilih sebagai anggota tim tiket, dan tampil di beban kerja serta laporan kinerja petugas.
+  - Sekaligus mengelola sistem seperti Admin IT (akun, master data, pengaturan, backup, jejak audit).
+  - Notifikasi bawaan (push): tiket baru berprioritas Tinggi, permintaan perangkat/sistem baru, tiket kritis, SLA terlewati, dan tiket yang ditugaskan kepadanya. Dapat diubah di Pengaturan › Preferensi notifikasi.
   - Admin IT tetap ada untuk pengelolaan sistem. Minimal harus tersisa satu Admin IT atau Kepala Instalasi aktif.
 
 ### Diubah

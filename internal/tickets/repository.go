@@ -365,7 +365,7 @@ func (repository) workload(ctx context.Context, db database.DBTX) ([]Workload, e
 		SELECT u.id, u.full_name, r.name,
 		       COALESCE(SUM(a.role = 'PRIMARY'), 0), COALESCE(SUM(a.role = 'SUPPORT'), 0)
 		  FROM users u
-		  JOIN roles r ON r.id = u.role_id AND r.code IN ('TECHNICIAN','COORDINATOR')
+		  JOIN roles r ON r.id = u.role_id AND r.code IN ('TECHNICIAN','COORDINATOR','HEAD')
 		  LEFT JOIN ticket_assignments a ON a.user_id = u.id AND a.released_at IS NULL
 		       AND a.ticket_id IN (SELECT id FROM tickets WHERE status IN ('CLAIMED','IN_PROGRESS','PENDING'))
 		 WHERE u.is_active = TRUE

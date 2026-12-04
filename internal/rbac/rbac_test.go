@@ -22,19 +22,31 @@ func TestMatrix(t *testing.T) {
 		{RoleTechnician, PermMasterManage, false},
 		{RoleTechnician, PermAssetView, true},
 		{RoleAdmin, PermProposalManage, false}, // kajian hanya diinput Kepala Instalasi
-		{RoleHead, PermProposalManage, true},
-		{RoleHead, PermUserManage, true},
-		{RoleHead, PermActivityView, true},
-		{RoleHead, PermActivityCreate, true},
-		{RoleHead, PermActivityAll, false}, // hanya mengubah kegiatan yang ia buat/pimpin
-		{RoleHead, PermTicketClaim, false},
-		{RoleHead, PermTicketCreate, false},
 		{"UNKNOWN", PermDashboard, false},
 	}
 	for _, c := range cases {
 		if got := RoleHas(c.role, c.perm); got != c.want {
 			t.Errorf("RoleHas(%s, %s) = %v, ingin %v", c.role, c.perm, got, c.want)
 		}
+	}
+}
+
+// Kepala Instalasi IT membuka semua fitur: setiap permission role lain ada di All dan dimiliki HEAD.
+func TestHeadHasAllPermissions(t *testing.T) {
+	for _, p := range All {
+		if !RoleHas(RoleHead, p) {
+			t.Errorf("HEAD tidak punya %s", p)
+		}
+	}
+	for role, perms := range matrix {
+		for p := range perms {
+			if !RoleHas(RoleHead, p) {
+				t.Errorf("%s punya %s yang tidak dimiliki HEAD (tambahkan ke All)", role, p)
+			}
+		}
+	}
+	if len(matrix[RoleHead]) != len(All) {
+		t.Errorf("All berisi duplikat: %d permission unik dari %d", len(matrix[RoleHead]), len(All))
 	}
 }
 

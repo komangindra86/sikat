@@ -762,7 +762,7 @@ func runWorkload(ctx context.Context, s *Service, f Filter) (Table, error) {
 	to := f.End.In(clock.Location).Format("2006-01-02")
 
 	uc := &cond{}
-	uc.add("u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR')")
+	uc.add("u.is_active = TRUE AND r.code IN ('TECHNICIAN','COORDINATOR','HEAD')")
 	for _, uid := range []int64{f.UserID, f.ScopeUserID} {
 		if uid > 0 {
 			uc.add("u.id = ?", uid)

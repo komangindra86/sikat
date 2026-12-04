@@ -188,7 +188,7 @@ func (h *Handler) view(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if v.Staff, err = h.options(ctx, `SELECT u.id, u.full_name FROM users u JOIN roles r ON r.id = u.role_id
-		WHERE r.code IN ('TECHNICIAN','COORDINATOR') ORDER BY u.is_active DESC, u.full_name`); err != nil {
+		WHERE r.code IN ('TECHNICIAN','COORDINATOR','HEAD') ORDER BY u.is_active DESC, u.full_name`); err != nil {
 		h.Renderer.ServerError(w, r, err)
 		return
 	}

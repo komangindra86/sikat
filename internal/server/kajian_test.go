@@ -3,6 +3,7 @@ package server_test
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -163,7 +164,7 @@ func TestKajianFromRequestTicketOverHTTP(t *testing.T) {
 	}
 }
 
-// Kepala Instalasi memantau semua, mencatat kegiatan, dan mengelola sistem, tetapi tidak mengerjakan tiket.
+// Kepala Instalasi membuka semua fitur: memantau dan mengerjakan tiket, mencatat kegiatan, dan mengelola sistem.
 func TestKepalaInstalasiAccess(t *testing.T) {
 	_, newClient, db := newAppDB(t, server.Deps{})
 	testutil.CreateUser(t, db, "kepala", "HEAD", "password-kepala-123", false)
@@ -172,13 +173,32 @@ func TestKepalaInstalasiAccess(t *testing.T) {
 	for path, want := range map[string]int{
 		"/app/tickets": 200, "/app/activities": 200, "/app/reports/bulanan": 200, "/app/sla": 200, "/app/kajian": 200,
 		"/app/users": 200, "/app/master/departments": 200, "/app/settings": 200, "/app/backups": 200, "/app/audit": 200,
-		"/app/activities/new": 200, "/app/tickets/new": 403,
+		"/app/activities/new": 200, "/app/tickets/new": 200, "/app/maintenance/alerts": 200,
 	} {
 		if resp, _ := head.get(path); resp.StatusCode != want {
 			t.Errorf("%s: %d, ingin %d", path, resp.StatusCode, want)
 		}
 	}
-	_, body := head.get("/app/activities")
+	// Kepala dapat mengambil dan mengerjakan tiket.
+	token := seedLocation(t, db)
+	pelapor := newClient()
+	pelapor.postMultipart("/q/"+token, map[string]string{
+		"csrf_token": pelapor.token("/q/" + token), "reporter_name": "Ani", "ticket_category_id": categoryID(t, db),
+		"description": "Printer ruang Kepala macet", "impact_level": "1", "affected_scope": "1",
+	}, false)
+	_, body := head.get("/app/tickets")
+	m := regexp.MustCompile(`/app/tickets/(\d+)/claim`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatal("antrean Kepala menampilkan tombol Ambil")
+	}
+	base := "/app/tickets/" + m[1]
+	tok := head.token(base)
+	head.post(base+"/claim", url.Values{"csrf_token": {tok}})
+	head.post(base+"/start", url.Values{"csrf_token": {tok}})
+	if _, body := head.get(base); !strings.Contains(body, "Selesaikan tiket") {
+		t.Error("Kepala mengambil dan mulai mengerjakan tiket")
+	}
+	_, body = head.get("/app/activities")
 	if !strings.Contains(body, `href="/app/activities/new"`) || !strings.Contains(body, `name="user_id"`) {
 		t.Error("Kepala melihat kegiatan semua petugas dan dapat mencatat kegiatan")
 	}
