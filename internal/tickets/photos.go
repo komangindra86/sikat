@@ -4,15 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
-	"strings"
-	"time"
 
 	"sikat/internal/attachments"
 )
 
 // parsePhotos membaca field "photos" dari form multipart yang sudah diparse.
-// Mengembalikan pesan error untuk pengguna bila ada foto yang ditolak.
+// Mengembalikan pesan error untuk pengguna bila ada lampiran (foto/PDF) yang ditolak.
 func parsePhotos(r *http.Request, maxFiles int, maxBytes int64) ([]Photo, string, error) {
 	if r.MultipartForm == nil {
 		return nil, "", nil
@@ -25,7 +22,7 @@ func parsePhotos(r *http.Request, maxFiles int, maxBytes int64) ([]Photo, string
 		}
 	}
 	if nonEmpty > maxFiles {
-		return nil, fmt.Sprintf("Maksimal %d foto.", maxFiles), nil
+		return nil, fmt.Sprintf("Maksimal %d lampiran.", maxFiles), nil
 	}
 	var out []Photo
 	for _, fh := range files {
@@ -33,7 +30,7 @@ func parsePhotos(r *http.Request, maxFiles int, maxBytes int64) ([]Photo, string
 			continue
 		}
 		if fh.Size > maxBytes {
-			return nil, fmt.Sprintf("Foto %q melebihi %d MB.", truncate(fh.Filename, 40), maxBytes>>20), nil
+			return nil, fmt.Sprintf("File %q melebihi %d MB.", truncate(fh.Filename, 40), maxBytes>>20), nil
 		}
 		f, err := fh.Open()
 		if err != nil {
@@ -44,7 +41,7 @@ func parsePhotos(r *http.Request, maxFiles int, maxBytes int64) ([]Photo, string
 		switch {
 		case errors.Is(err, attachments.ErrNotImage), errors.Is(err, attachments.ErrBadImage),
 			errors.Is(err, attachments.ErrHugeImage), errors.Is(err, attachments.ErrTooLarge):
-			return nil, fmt.Sprintf("Foto %q ditolak: %s.", truncate(fh.Filename, 40), err.Error()), nil
+			return nil, fmt.Sprintf("File %q ditolak: %s.", truncate(fh.Filename, 40), err.Error()), nil
 		case err != nil:
 			return nil, "", err
 		}
@@ -53,25 +50,7 @@ func parsePhotos(r *http.Request, maxFiles int, maxBytes int64) ([]Photo, string
 	return out, "", nil
 }
 
-// serveAttachment menyajikan foto dari penyimpanan dengan header aman.
+// serveAttachment menyajikan lampiran (foto atau PDF) dari penyimpanan dengan header aman.
 func serveAttachment(w http.ResponseWriter, r *http.Request, store attachments.Store, key string) error {
-	f, err := store.Open(key)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			http.NotFound(w, r)
-			return nil
-		}
-		return err
-	}
-	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Header().Set("Content-Disposition", "inline")
-	name := key[strings.LastIndex(key, "/")+1:]
-	http.ServeContent(w, r, name, st.ModTime().Truncate(time.Second), f)
-	return nil
+	return store.Serve(w, r, key)
 }

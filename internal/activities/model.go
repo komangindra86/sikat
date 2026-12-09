@@ -8,6 +8,8 @@ import (
 	"context"
 	"database/sql"
 	"time"
+
+	"sikat/internal/attachments"
 )
 
 // Status kegiatan.
@@ -141,9 +143,14 @@ type Option struct {
 
 // Attachment adalah metadata lampiran kegiatan.
 type Attachment struct {
-	ID        int64
-	CreatedAt time.Time
+	ID           int64
+	Mime         string
+	OriginalName sql.NullString
+	CreatedAt    time.Time
 }
+
+// IsPDF: lampiran berupa dokumen PDF (bukan foto).
+func (a Attachment) IsPDF() bool { return a.Mime == attachments.MimePDF }
 
 // Jenis entri riwayat perangkat dari kegiatan.
 var maintenanceTypes = map[string]bool{"PREVENTIVE": true, "INSPECTION": true, "INSTALLATION": true, "CORRECTIVE": true}

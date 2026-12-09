@@ -162,6 +162,40 @@ func TestKajianFromRequestTicketOverHTTP(t *testing.T) {
 	if _, body := admin.get("/app/reports"); strings.Contains(body, `href="/app/reports/kajian"`) {
 		t.Error("Admin IT tidak melihat laporan kajian di daftar")
 	}
+
+	// Unit pengusul yang belum diisi dapat ditambahkan / diubah dari detail kajian.
+	var lab string
+	if err := db.QueryRow(`SELECT id FROM departments WHERE code = 'LAB'`).Scan(&lab); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := head.get("/app/kajian/2"); !strings.Contains(body, "Belum diisi / seluruh rumah sakit") || !strings.Contains(body, "Tambah unit") ||
+		!strings.Contains(body, `action="/app/kajian/2/unit"`) {
+		t.Fatal("kajian tanpa unit menampilkan form Tambah unit")
+	}
+	unit := func(c *client, v string) (*http.Response, string) {
+		return c.post("/app/kajian/2/unit", url.Values{"csrf_token": {c.token("/app/kajian/2")}, "department_id": {v}})
+	}
+	if resp, body := unit(head, "999999"); resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Unit tidak ditemukan") ||
+		!strings.Contains(body, "Unit belum tersimpan") {
+		t.Errorf("unit tidak valid ditolak dengan pesan: %d", resp.StatusCode)
+	}
+	resp, body = unit(head, lab)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, "Unit pengusul disimpan") || !strings.Contains(body, "Ubah unit") ||
+		!strings.Contains(body, `<option value="`+lab+`" selected>Laboratorium</option>`) {
+		t.Fatalf("unit pengusul tersimpan: %d", resp.StatusCode)
+	}
+	if _, body := head.get("/app/reports/kajian-unit"); !strings.Contains(body, "Laboratorium") {
+		t.Error("rekap kajian per unit memakai unit yang baru diisi")
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM audit_logs WHERE action = 'proposal.unit_change' AND entity_id = 2`) != 1 {
+		t.Error("perubahan unit tercatat di jejak audit")
+	}
+	if resp, body := unit(head, ""); resp.StatusCode != http.StatusOK || !strings.Contains(body, "Belum diisi / seluruh rumah sakit") {
+		t.Errorf("unit dapat dikosongkan kembali: %d", resp.StatusCode)
+	}
+	if resp, _ := admin.post("/app/kajian/2/unit", url.Values{"csrf_token": {admin.token("/app")}, "department_id": {lab}}); resp.StatusCode != http.StatusForbidden {
+		t.Errorf("Admin IT tidak dapat mengubah unit kajian: %d", resp.StatusCode)
+	}
 }
 
 // Kepala Instalasi membuka semua fitur: memantau dan mengerjakan tiket, mencatat kegiatan, dan mengelola sistem.

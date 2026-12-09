@@ -24,7 +24,8 @@
         <div><dt class="text-muted-foreground">Mulai</dt><dd class="font-bold">{{wita $a.StartedAt}}</dd></div>
         <div><dt class="text-muted-foreground">Selesai</dt><dd class="font-bold">{{wita $a.EndedAt}}</dd></div>
         <div><dt class="text-muted-foreground">Durasi</dt><dd class="font-bold">{{$a.DurationText}}</dd></div>
-        <div><dt class="text-muted-foreground">Unit / ruangan</dt><dd class="font-bold">{{if $a.DepartmentName.Valid}}{{$a.DepartmentName.String}}{{else}}–{{end}}{{if $a.RoomName.Valid}} · {{$a.RoomName.String}}{{end}}</dd></div>
+        <div><dt class="text-muted-foreground">Unit / ruangan</dt><dd class="font-bold">{{if $a.DepartmentName.Valid}}{{$a.DepartmentName.String}}{{else}}–{{end}}{{if $a.RoomName.Valid}} · {{$a.RoomName.String}}{{end}}
+          {{- if and (not $a.DepartmentName.Valid) .Data.CanEdit (.User.Can "activity.create")}} <a class="ml-1 font-bold text-aksen hover:underline" href="/app/activities/{{$a.ID}}/edit#department_id">Tambah unit</a>{{end}}</dd></div>
         {{if $a.AssetID.Valid}}<div><dt class="text-muted-foreground">Perangkat</dt><dd><a class="font-bold text-aksen hover:underline" href="/app/assets/{{$a.AssetID.Int64}}">{{$a.AssetName.String}} ({{$a.AssetCode.String}})</a></dd></div>{{end}}
         {{if $a.RelatedTicketID.Valid}}<div><dt class="text-muted-foreground">Tiket terkait</dt><dd><a class="font-bold text-aksen hover:underline" href="/app/tickets/{{$a.RelatedTicketID.Int64}}">{{$a.RelatedTicketNo.String}}</a></dd></div>{{end}}
       </dl>
@@ -36,15 +37,16 @@
       <h2 id="lampiran" class="mb-3 section-title">Lampiran</h2>
       {{if .Data.Attachments}}
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {{range .Data.Attachments}}<a href="/app/activities/attachments/{{.ID}}" target="_blank" rel="noopener"><img src="/app/activities/attachments/{{.ID}}" alt="Lampiran kegiatan" class="aspect-square w-full rounded-lg object-cover" loading="lazy"></a>{{end}}
+        {{range .Data.Attachments}}{{template "lampiran" (dict "Href" (printf "/app/activities/attachments/%d" .ID) "PDF" .IsPDF "Name" .OriginalName.String "Alt" "Lampiran kegiatan")}}{{end}}
       </div>
       {{else}}<p class="muted">Belum ada lampiran.</p>{{end}}
       {{if .User.Can "activity.create"}}
       <form method="post" action="/app/activities/{{$a.ID}}/photos" enctype="multipart/form-data" class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center" novalidate>
         {{template "csrf" .CSRFToken}}
-        <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{.Data.MaxFiles}}" aria-label="Pilih foto">
+        <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" name="photos" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple data-photo-input data-max-files="{{.Data.MaxFiles}}" aria-label="Pilih foto atau PDF">
         <button type="submit" class="btn btn-secondary shrink-0" data-busy-text="Mengunggah…">Unggah</button>
       </form>
+      <p class="help mt-1">Foto (JPG, PNG, WebP) atau PDF, maks {{.Data.MaxFiles}} file sekali unggah.</p>
       {{end}}
     </section>
   </div>

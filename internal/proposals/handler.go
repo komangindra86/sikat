@@ -29,6 +29,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/", h.create)
 	r.Get("/{id}", h.detail)
 	r.Get("/{id}/dokumen", h.download)
+	r.Post("/{id}/unit", h.setUnit)
 	r.Post("/{id}/barang", h.addItem)
 	r.Post("/{id}/barang/{item}/hapus", h.deleteItem)
 	r.Post("/{id}/realisasi", h.record)
@@ -63,7 +64,7 @@ type formData struct {
 
 func (h *Handler) renderForm(w http.ResponseWriter, r *http.Request, status int, form map[string]string, rows []ItemRow, errs map[string]string) {
 	ctx := r.Context()
-	depts, err := h.Service.Departments(ctx)
+	depts, err := h.Service.Departments(ctx, 0)
 	if err != nil {
 		h.Renderer.ServerError(w, r, err)
 		return
@@ -181,6 +182,10 @@ func (h *Handler) renderDetail(w http.ResponseWriter, r *http.Request, status in
 	}
 	d := detailData{P: p, Today: today, Form: form}
 	var err error
+	if d.Departments, err = h.Service.Departments(ctx, p.DepartmentID.Int64); err != nil {
+		h.Renderer.ServerError(w, r, err)
+		return
+	}
 	if d.Items, err = h.Service.Items(ctx, p.ID); err != nil {
 		h.Renderer.ServerError(w, r, err)
 		return
@@ -210,6 +215,43 @@ type detailData struct {
 	Form          map[string]string
 	CanReceive    bool // masih ada barang yang belum datang
 	CanDistribute bool // ada barang datang yang belum diserahkan
+	Departments   []Option
+}
+
+// setUnit mengisi atau mengubah unit pengusul kajian.
+func (h *Handler) setUnit(w http.ResponseWriter, r *http.Request) {
+	id, ok := web.IDParam(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	raw := strings.TrimSpace(r.PostFormValue("department_id"))
+	dept, perr := strconv.ParseInt(raw, 10, 64)
+	if raw == "" {
+		dept, perr = 0, nil
+	}
+	msg := "Pilih unit dari daftar."
+	var err error
+	if perr == nil && dept >= 0 {
+		msg, err = h.Service.SetDepartment(ctx, reqctx.UserFrom(ctx), id, dept)
+	}
+	url := "/app/kajian/" + strconv.FormatInt(id, 10)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		h.Renderer.Error(w, r, http.StatusNotFound, "Data tidak ditemukan.")
+	case err != nil:
+		h.Renderer.ServerError(w, r, err)
+	case msg != "":
+		p, gerr := h.Service.Get(ctx, id)
+		if gerr != nil {
+			h.Renderer.ServerError(w, r, gerr)
+			return
+		}
+		h.renderDetail(w, r, http.StatusUnprocessableEntity, p, map[string]string{"department_id": raw, "unit_open": "1"}, map[string]string{"department_id": msg})
+	default:
+		h.Renderer.Redirect(w, r, url, "success", "Unit pengusul disimpan.")
+	}
 }
 
 // done mengarahkan kembali ke detail kajian dengan pesan sukses, atau pesan error bila msg terisi.

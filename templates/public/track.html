@@ -52,10 +52,19 @@
     </ol>
   </section>
 
+  {{if and (or (eq $t.Status "RESOLVED") (eq $t.Status "CLOSED")) $t.ResolutionAction.Valid}}
+  <section class="card card-body mt-4 border-tema-garis" aria-labelledby="tindakan">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="tindakan" class="section-title">Tindakan petugas</h2>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy="#tindakan-teks" data-copy-pesan="Tindakan petugas tersalin.">Salin</button>
+    </div>
+    <p id="tindakan-teks" class="mt-2 whitespace-pre-wrap break-words text-sm text-foreground">{{$t.ResolutionAction.String}}</p>
+  </section>
+  {{end}}
+
   {{if eq $t.Status "RESOLVED"}}
   <section class="card card-body mt-4 border-tema-garis" aria-labelledby="konfirmasi">
     <h2 id="konfirmasi" class="text-base font-bold text-foreground">Apakah masalah sudah teratasi?</h2>
-    {{if $t.ResolutionAction.Valid}}<p class="mt-2 text-sm text-foreground"><span class="font-bold">Tindakan petugas:</span> {{$t.ResolutionAction.String}}</p>{{end}}
     <div class="mt-3 grid grid-cols-2 gap-2">
       <form method="post" action="/t/{{$d.Token}}/konfirmasi">
         {{template "csrf" .CSRFToken}}<input type="hidden" name="ok" value="1">
@@ -104,9 +113,9 @@
 
 {{if $d.Attachments}}
 <section class="card card-body mt-4" aria-labelledby="foto">
-  <h2 id="foto" class="section-title">Foto</h2>
+  <h2 id="foto" class="section-title">Lampiran</h2>
   <div class="mt-3 grid grid-cols-3 gap-2">
-    {{range $d.Attachments}}<a href="/t/{{$d.Token}}/foto/{{.ID}}" target="_blank" rel="noopener"><img src="/t/{{$d.Token}}/foto/{{.ID}}" alt="Foto lampiran" class="aspect-square w-full rounded-lg object-cover" loading="lazy"></a>{{end}}
+    {{range $d.Attachments}}{{template "lampiran" (dict "Href" (printf "/t/%s/foto/%d" $d.Token .ID) "PDF" .IsPDF "Name" .OriginalName.String "Alt" "Foto lampiran")}}{{end}}
   </div>
 </section>
 {{end}}

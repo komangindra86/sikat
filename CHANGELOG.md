@@ -5,6 +5,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 ## Belum dirilis
 
 ### Ditambahkan
+- **Lampiran PDF** (migrasi `00027_lampiran_pdf`): selain foto, form lapor pelapor, Catat tiket, unggahan di detail tiket, dan lampiran kegiatan kini menerima **PDF** (mis. nota dinas, berita acara, penawaran harga).
+  - PDF diperiksa dari isi file (bukan ekstensi) dan disimpan apa adanya dengan batas ukuran unggah yang sama; foto tetap dikompres dan dibersihkan metadatanya.
+  - PDF tampil sebagai kartu dokumen dengan nama filenya dan dibuka di tab baru. Lampiran kegiatan kini juga menyimpan nama file aslinya.
+- **Teks penyelesaian bisa disalin**: tindakan petugas tampil dengan format aslinya (baris baru dan spasi) dan punya tombol **Salin** di detail tiket dan di halaman pelapor. Di halaman pelapor, **Tindakan petugas** tetap terlihat setelah tiket ditutup.
+- **Unit pengusul kajian bisa diisi atau diubah** setelah kajian tersimpan: di detail kajian (bagian Keterangan) ada **Tambah unit** / **Ubah unit** (khusus Kepala Instalasi; tercatat di jejak audit). Rekap kajian per unit langsung mengikuti.
+- **Tambah unit di kegiatan**: kegiatan yang belum punya unit menampilkan tautan **Tambah unit** di detailnya, langsung ke kolom Unit pada form Ubah.
 - **Laporan kajian** (menu Laporan › Kajian, khusus Kepala Instalasi; Excel/PDF seperti laporan lain). Filter: periode (tanggal kajian diinput), unit pengusul, dan status realisasi.
   - **Kajian kebutuhan**: satu baris per barang (no. kajian, tanggal, judul, jenis, unit, tiket asal, barang, diminta, datang, diserahkan, belum datang, status realisasi) beserta total dan ringkasan jumlah kajian per status. Nomor kajian dan tiket bisa diklik.
   - **Rekap kajian per unit**: jumlah kajian per unit pengusul menurut status realisasi, barang diminta dan diserahkan, serta persentase terpenuhi.

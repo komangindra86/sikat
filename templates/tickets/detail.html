@@ -202,8 +202,11 @@
 
     {{if or (eq $t.Status "RESOLVED") (eq $t.Status "CLOSED")}}{{if $t.ResolutionAction.Valid}}
     <section class="card card-body border-tema-garis" aria-labelledby="penyelesaian">
-      <h2 id="penyelesaian" class="mb-3 text-sm font-bold text-ok">Penyelesaian</h2>
-      <p class="whitespace-pre-line">{{$t.ResolutionAction.String}}</p>
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <h2 id="penyelesaian" class="text-sm font-bold text-ok">Penyelesaian</h2>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy="#penyelesaian-teks" data-copy-pesan="Teks penyelesaian tersalin.">Salin</button>
+      </div>
+      <p id="penyelesaian-teks" class="whitespace-pre-wrap break-words">{{$t.ResolutionAction.String}}</p>
       <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <div><dt class="text-muted-foreground">Hasil</dt><dd class="font-bold">{{label "resolution_result" $t.ResolutionResult.String}}</dd></div>
         <div><dt class="text-muted-foreground">Layanan pulih</dt><dd class="font-bold">{{wita $t.ServiceRestoredAt}}</dd></div>
@@ -244,21 +247,21 @@
     </section>
 
     <section class="card card-body" aria-labelledby="foto">
-      <h2 id="foto" class="mb-3 section-title">Foto{{if $d.Attachments}} ({{len $d.Attachments}}){{end}}</h2>
+      <h2 id="foto" class="mb-3 section-title">Lampiran{{if $d.Attachments}} ({{len $d.Attachments}}){{end}}</h2>
       {{if $d.Attachments}}
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {{range $d.Attachments}}<a href="/app/tickets/attachments/{{.ID}}" target="_blank" rel="noopener" class="relative"><img src="/app/tickets/attachments/{{.ID}}" alt="Foto lampiran" class="aspect-square w-full rounded-lg object-cover" loading="lazy">{{if eq .UploadedBy "USER"}}<span class="absolute bottom-1 left-1 rounded bg-card/90 px-1 text-[10px]">petugas</span>{{end}}</a>{{end}}
+        {{range $d.Attachments}}{{template "lampiran" (dict "Href" (printf "/app/tickets/attachments/%d" .ID) "PDF" .IsPDF "Name" .OriginalName.String "Alt" "Foto lampiran" "Badge" (and (eq .UploadedBy "USER") "petugas"))}}{{end}}
       </div>
-      {{else}}<p class="muted">Belum ada foto.</p>{{end}}
+      {{else}}<p class="muted">Belum ada lampiran.</p>{{end}}
       {{if $a.Photo}}
       <form method="post" action="/app/tickets/{{$t.ID}}/photos" enctype="multipart/form-data" class="mt-4 space-y-3" novalidate>
         {{template "csrf" $csrf}}
-        <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{$d.MaxFiles}}" aria-label="Pilih foto">
+        <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" name="photos" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple data-photo-input data-max-files="{{$d.MaxFiles}}" aria-label="Pilih foto atau PDF">
         <div class="grid grid-cols-4 gap-2" data-photo-preview></div>
         {{with $p.Err "photos"}}<p class="error-text">{{.}}</p>{{end}}
         <div class="flex flex-wrap items-center gap-3">
           <label class="flex min-h-11 items-center gap-2 text-sm"><input class="checkbox" type="checkbox" name="visible_to_reporter" value="1"> Tampilkan ke pelapor</label>
-          <button type="submit" class="btn btn-secondary ml-auto" data-busy-text="Mengunggah…">Unggah foto</button>
+          <button type="submit" class="btn btn-secondary ml-auto" data-busy-text="Mengunggah…">Unggah lampiran</button>
         </div>
       </form>
       {{end}}

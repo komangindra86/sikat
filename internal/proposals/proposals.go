@@ -43,6 +43,7 @@ type Proposal struct {
 	ItemsQty       int    // total barang diminta
 	ItemsReceived  int
 	ItemsDelivered int // total sudah diserahkan
+	DepartmentID   sql.NullInt64
 	DepartmentName sql.NullString
 	RequesterName  sql.NullString
 	TicketID       sql.NullInt64
@@ -129,9 +130,10 @@ func NewService(db *sql.DB, c clock.Clock, store attachments.Store) *Service {
 // Store adalah penyimpanan dokumen kajian.
 func (s *Service) Store() attachments.Store { return s.store }
 
-// Departments mengembalikan unit aktif untuk pilihan unit pengusul.
-func (s *Service) Departments(ctx context.Context) ([]Option, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name FROM departments WHERE is_active = TRUE ORDER BY name`)
+// Departments mengembalikan unit aktif untuk pilihan unit pengusul, ditambah unit
+// include (unit kajian saat ini, walau sudah nonaktif) bila diisi.
+func (s *Service) Departments(ctx context.Context, include int64) ([]Option, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name FROM departments WHERE is_active = TRUE OR id = ? ORDER BY name`, include)
 	if err != nil {
 		return nil, err
 	}
@@ -145,6 +147,37 @@ func (s *Service) Departments(ctx context.Context) ([]Option, error) {
 		out = append(out, o)
 	}
 	return out, rows.Err()
+}
+
+// SetDepartment mengisi atau mengubah unit pengusul kajian (0 = tanpa unit / seluruh
+// rumah sakit). Unit baru harus aktif. Pesan untuk pengguna dikembalikan bila ditolak.
+func (s *Service) SetDepartment(ctx context.Context, u *rbac.User, id, deptID int64) (string, error) {
+	var msg string
+	err := s.inTx(ctx, id, func(tx *sql.Tx, now time.Time) error {
+		var before sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT department_id FROM proposals WHERE id = ?`, id).Scan(&before); err != nil {
+			return err
+		}
+		if before.Int64 == deptID {
+			return nil // tidak ada perubahan
+		}
+		if deptID > 0 {
+			var n int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM departments WHERE id = ? AND is_active = TRUE`, deptID).Scan(&n); err != nil {
+				return err
+			}
+			if n == 0 {
+				msg = "Unit tidak ditemukan atau sudah tidak aktif."
+				return nil
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE proposals SET department_id = ?, updated_at = ? WHERE id = ?`, nullInt(deptID), now, id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, now, audit.Entry{Action: "proposal.unit_change", EntityType: "proposals", EntityID: id, ActorUserID: u.ID,
+			Before: map[string]any{"department_id": nullInt(before.Int64)}, After: map[string]any{"department_id": nullInt(deptID)}})
+	})
+	return msg, err
 }
 
 // Source adalah tiket permintaan asal kajian.
@@ -328,7 +361,7 @@ func (s *Service) Create(ctx context.Context, u *rbac.User, d Draft, f File) (in
 }
 
 const selectProposal = `
-	SELECT p.id, p.kind, p.title, p.summary, p.realization, COALESCE(pi.q, 0), COALESCE(pi.r, 0), COALESCE(pi.d, 0), d.name, p.requester_name, p.ticket_id, t.ticket_no,
+	SELECT p.id, p.kind, p.title, p.summary, p.realization, COALESCE(pi.q, 0), COALESCE(pi.r, 0), COALESCE(pi.d, 0), p.department_id, d.name, p.requester_name, p.ticket_id, t.ticket_no,
 	       p.file_key, p.file_name, p.file_mime, p.file_size, u.full_name, p.created_at
 	  FROM proposals p
 	  LEFT JOIN (SELECT proposal_id, SUM(qty) q, SUM(received_qty) r, SUM(distributed_qty) d
@@ -341,7 +374,7 @@ type scanner interface{ Scan(...any) error }
 
 func scan(r scanner) (Proposal, error) {
 	var p Proposal
-	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.Realization, &p.ItemsQty, &p.ItemsReceived, &p.ItemsDelivered, &p.DepartmentName, &p.RequesterName, &p.TicketID, &p.TicketNo,
+	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.Realization, &p.ItemsQty, &p.ItemsReceived, &p.ItemsDelivered, &p.DepartmentID, &p.DepartmentName, &p.RequesterName, &p.TicketID, &p.TicketNo,
 		&p.FileKey, &p.FileName, &p.FileMime, &p.FileSize, &p.CreatedByName, &p.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound

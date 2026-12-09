@@ -3,7 +3,6 @@ package activities
 import (
 	"errors"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -334,11 +333,11 @@ func (h *Handler) photos(w http.ResponseWriter, r *http.Request) {
 	url := "/app/activities/" + strconv.FormatInt(a.ID, 10)
 	maxFiles := h.Settings.Int(ctx, settings.KeyUploadMaxFiles)
 	maxBytes := int64(h.Settings.Int(ctx, settings.KeyUploadMaxMB)) << 20
-	var list []attachments.Processed
+	var list []Upload
 	if r.MultipartForm != nil {
 		files := r.MultipartForm.File["photos"]
 		if len(files) > maxFiles {
-			h.Renderer.Redirect(w, r, url, "error", "Maksimal "+strconv.Itoa(maxFiles)+" foto sekali unggah.")
+			h.Renderer.Redirect(w, r, url, "error", "Maksimal "+strconv.Itoa(maxFiles)+" lampiran sekali unggah.")
 			return
 		}
 		for _, fh := range files {
@@ -353,21 +352,21 @@ func (h *Handler) photos(w http.ResponseWriter, r *http.Request) {
 			p, err := attachments.Process(f, maxBytes)
 			f.Close()
 			if err != nil {
-				h.Renderer.Redirect(w, r, url, "error", "Foto ditolak: "+err.Error()+".")
+				h.Renderer.Redirect(w, r, url, "error", "File "+strconv.Quote(fh.Filename)+" ditolak: "+err.Error()+".")
 				return
 			}
-			list = append(list, p)
+			list = append(list, Upload{Processed: p, Name: fh.Filename})
 		}
 	}
 	if len(list) == 0 {
-		h.Renderer.Redirect(w, r, url, "error", "Pilih minimal satu foto.")
+		h.Renderer.Redirect(w, r, url, "error", "Pilih minimal satu foto atau PDF.")
 		return
 	}
 	if err := h.Service.AddPhotos(ctx, reqctx.UserFrom(ctx), a.ID, list); err != nil {
 		h.Renderer.ServerError(w, r, err)
 		return
 	}
-	h.Renderer.Redirect(w, r, url, "success", "Foto ditambahkan.")
+	h.Renderer.Redirect(w, r, url, "success", "Lampiran ditambahkan.")
 }
 
 func (h *Handler) attachment(w http.ResponseWriter, r *http.Request) {
@@ -390,18 +389,7 @@ func (h *Handler) attachment(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := h.Service.Store().Open(key)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			http.NotFound(w, r)
-			return
-		}
+	if err := h.Service.Store().Serve(w, r, key); err != nil {
 		h.Renderer.ServerError(w, r, err)
-		return
 	}
-	defer f.Close()
-	st, _ := f.Stat()
-	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
-	http.ServeContent(w, r, "foto.jpg", st.ModTime(), f)
 }

@@ -232,7 +232,7 @@
     kabar((e.detail && e.detail.value) || "Terjadi kesalahan.", "error");
   });
 
-  // Salin teks: <button data-copy="#id">
+  // Salin teks: <button data-copy="#id" data-copy-pesan="pesan berhasil (opsional)">
   // navigator.clipboard hanya ada di HTTPS/localhost; di HTTP biasa (mis. jaringan
   // lokal rumah sakit) dipakai cara lama execCommand("copy") lewat textarea sementara.
   function salinLama(teks) {
@@ -261,16 +261,17 @@
     if (!t) return;
     var src = document.querySelector(t.getAttribute("data-copy"));
     if (!src) return;
-    var teks = src.textContent.trim();
+    // textContent mempertahankan baris baru dan spasi seperti yang tampil (whitespace-pre-wrap).
+    var teks = src.textContent.replace(/^\s*\n|\s+$/g, "");
     function berhasil() {
       if (t.dataset.labelAsli === undefined) t.dataset.labelAsli = t.textContent;
       t.textContent = "Tersalin";
-      kabar("Link tersalin. Tempel di WA atau catatan untuk disimpan.", "success");
+      kabar(t.getAttribute("data-copy-pesan") || "Link tersalin. Tempel di WA atau catatan untuk disimpan.", "success");
       window.setTimeout(function () { t.textContent = t.dataset.labelAsli; }, 1500);
     }
     function gagal() {
       pilihTeks(src); // pengguna tetap bisa menyalin manual
-      kabar("Tidak dapat menyalin otomatis. Link sudah ditandai, salin manual (tekan lama di HP atau Ctrl+C).", "info");
+      kabar("Tidak dapat menyalin otomatis. Teks sudah ditandai, salin manual (tekan lama di HP atau Ctrl+C).", "info");
     }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(teks).then(berhasil, function () { if (salinLama(teks)) berhasil(); else gagal(); });
@@ -416,7 +417,7 @@
     navigator.share({ title: t.getAttribute("data-share-title") || document.title, url: src.textContent.trim() }).catch(function () {});
   });
 
-  // Kompres foto di HP sebelum dikirim (maks 1600 px, JPEG) dan tampilkan pratinjau.
+  // Kompres foto di HP sebelum dikirim (maks 1600 px, JPEG) dan tampilkan pratinjau; PDF dikirim apa adanya.
   var MAX_EDGE = 1600;
   function compress(file) {
     return new Promise(function (resolve) {
@@ -442,7 +443,7 @@
     var preview = (input.closest("[data-kontrol-wadah]") || input).parentElement.querySelector("[data-photo-preview]");
     var files = Array.prototype.slice.call(input.files || []);
     if (files.length > max) {
-      kabar("Maksimal " + max + " foto. Hanya " + max + " foto pertama yang dipakai.", "info");
+      kabar("Maksimal " + max + " lampiran. Hanya " + max + " file pertama yang dipakai.", "info");
       files = files.slice(0, max);
     }
     Promise.all(files.map(compress)).then(function (out) {
@@ -454,6 +455,21 @@
       if (!preview) return;
       preview.innerHTML = "";
       out.forEach(function (f) {
+        if (!/^image\//.test(f.type)) {
+          // PDF: kartu nama file (tidak ada pratinjau gambar).
+          var tile = document.createElement("div");
+          tile.className = "flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border border-border bg-muted p-2 text-center";
+          var tag = document.createElement("span");
+          tag.className = "text-xs font-bold";
+          tag.textContent = "PDF";
+          var nm = document.createElement("span");
+          nm.className = "line-clamp-2 break-all text-[10px] text-muted-foreground";
+          nm.textContent = f.name;
+          tile.appendChild(tag);
+          tile.appendChild(nm);
+          preview.appendChild(tile);
+          return;
+        }
         var img = document.createElement("img");
         img.className = "aspect-square w-full rounded-lg object-cover";
         img.alt = "Pratinjau foto";

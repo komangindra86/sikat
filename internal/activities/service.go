@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"sikat/internal/attachments"
 	"sikat/internal/audit"
@@ -489,8 +490,14 @@ func (s *Service) Update(ctx context.Context, u *rbac.User, id int64, get func(s
 	return form, nil, nil
 }
 
-// AddPhotos menambahkan lampiran foto kegiatan.
-func (s *Service) AddPhotos(ctx context.Context, u *rbac.User, id int64, photos []attachments.Processed) error {
+// Upload adalah lampiran kegiatan (foto atau PDF) beserta nama file aslinya.
+type Upload struct {
+	attachments.Processed
+	Name string
+}
+
+// AddPhotos menambahkan lampiran kegiatan (foto atau PDF).
+func (s *Service) AddPhotos(ctx context.Context, u *rbac.User, id int64, photos []Upload) error {
 	a, err := s.Get(ctx, id)
 	if err != nil {
 		return err
@@ -501,7 +508,7 @@ func (s *Service) AddPhotos(ctx context.Context, u *rbac.User, id int64, photos 
 	now := s.clock.Now()
 	var keys []string
 	for _, p := range photos {
-		k, err := s.store.Save(p.Data, now)
+		k, err := s.store.SaveExt(p.Data, now, p.Ext())
 		if err != nil {
 			for _, k := range keys {
 				s.store.Remove(k)
@@ -513,10 +520,11 @@ func (s *Service) AddPhotos(ctx context.Context, u *rbac.User, id int64, photos 
 	err = database.WithTx(ctx, s.db, func(tx *sql.Tx) error {
 		for i, p := range photos {
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO attachments (activity_id, uploaded_by_type, uploaded_by_user_id, storage_key, mime_type, size_bytes,
+				INSERT INTO attachments (activity_id, uploaded_by_type, uploaded_by_user_id, storage_key, original_name, mime_type, size_bytes,
 				                         width, height, sha256, visible_to_reporter, created_at)
-				VALUES (?, 'USER', ?, ?, ?, ?, ?, ?, ?, FALSE, ?)`,
-				id, u.ID, keys[i], p.Mime, len(p.Data), p.Width, p.Height, p.SHA256[:], now); err != nil {
+				VALUES (?, 'USER', ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?)`,
+				id, u.ID, keys[i], database.NullString(truncateName(p.Name)), p.Mime, len(p.Data),
+				database.NullInt64(int64(p.Width)), database.NullInt64(int64(p.Height)), p.SHA256[:], now); err != nil {
 				return err
 			}
 		}
@@ -533,7 +541,7 @@ func (s *Service) AddPhotos(ctx context.Context, u *rbac.User, id int64, photos 
 
 // Attachments mengembalikan lampiran kegiatan.
 func (s *Service) Attachments(ctx context.Context, id int64) ([]Attachment, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, created_at FROM attachments WHERE activity_id = ? ORDER BY id`, id)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, mime_type, original_name, created_at FROM attachments WHERE activity_id = ? ORDER BY id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -541,7 +549,7 @@ func (s *Service) Attachments(ctx context.Context, id int64) ([]Attachment, erro
 	var out []Attachment
 	for rows.Next() {
 		var a Attachment
-		if err := rows.Scan(&a.ID, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Mime, &a.OriginalName, &a.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
@@ -558,6 +566,15 @@ func (s *Service) AttachmentKey(ctx context.Context, attID int64) (string, int64
 		return "", 0, ErrNotFound
 	}
 	return key, aid, err
+}
+
+// truncateName memotong nama file asli agar muat di kolom (255 byte, tetap UTF-8 utuh).
+func truncateName(s string) string {
+	for len(s) > 255 {
+		_, n := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-n]
+	}
+	return s
 }
 
 // Store mengembalikan penyimpanan file.

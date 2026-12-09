@@ -677,10 +677,13 @@ Aturan sinkronisasi:
 
 ## 11. Upload & Data Sensitif
 
-- Tipe: JPEG, PNG, WebP; diverifikasi dari magic bytes, bukan ekstensi.
+- Tipe: JPEG, PNG, WebP, dan PDF (migrasi `00027`); diverifikasi dari magic bytes, bukan ekstensi.
 - Ukuran: maks 5 MB per file, maks 3 file per aksi (konfigurasi). Nginx juga membatasi `client_max_body_size`.
 - Foto di-**re-encode** di server → metadata EXIF/GPS hilang. Di HP, foto dikompres
   dulu dengan canvas (JS) agar hemat kuota.
+- PDF (diawali `%PDF-`) disimpan apa adanya dengan batas ukuran yang sama, berekstensi
+  `.pdf`, dan disajikan `application/pdf` inline (dibuka di tab baru) dengan CSP dan
+  `nosniff` yang sama seperti halaman lain.
 - Disimpan di luar webroot dengan nama acak; disajikan lewat handler yang
   memeriksa hak akses (login, atau token tiket yang sesuai).
 - Peringatan di form: *"Jangan memotret layar/kertas yang menampilkan data pasien."*

@@ -5,6 +5,7 @@ package tickets
 import (
 	"database/sql"
 	"encoding/json"
+	"sikat/internal/attachments"
 	"sikat/internal/sla"
 	"strconv"
 	"strings"
@@ -170,13 +171,18 @@ func (h History) ActorFirstName() string {
 
 // Attachment adalah metadata lampiran.
 type Attachment struct {
-	ID         int64
-	Width      sql.NullInt64
-	Height     sql.NullInt64
-	SizeBytes  int64
-	UploadedBy string
-	CreatedAt  time.Time
+	ID           int64
+	Width        sql.NullInt64
+	Height       sql.NullInt64
+	SizeBytes    int64
+	UploadedBy   string
+	Mime         string
+	OriginalName sql.NullString
+	CreatedAt    time.Time
 }
+
+// IsPDF: lampiran berupa dokumen PDF (bukan foto).
+func (a Attachment) IsPDF() bool { return a.Mime == attachments.MimePDF }
 
 // Draft adalah data pengajuan yang sudah diparse dari form.
 type Draft struct {

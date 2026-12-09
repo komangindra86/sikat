@@ -2,7 +2,7 @@
 {{define "content"}}
 {{$d := .Data}}{{$k := $d.P}}
 <nav class="mb-2 text-sm text-muted-foreground"><a href="/app/kajian" class="hover:underline">Kajian kebutuhan</a> › {{$k.No}}</nav>
-{{if .Errors}}<div class="flash flash-error mb-4" role="alert">Catatan belum tersimpan. <a class="font-bold underline" href="{{if .Err "item"}}#item-name{{else}}#catat{{end}}">Periksa isian yang ditandai</a>.</div>{{end}}
+{{if .Errors}}<div class="flash flash-error mb-4" role="alert">{{if .Err "department_id"}}Unit belum tersimpan.{{else}}Catatan belum tersimpan.{{end}} <a class="font-bold underline" href="{{if .Err "department_id"}}#unit{{else if .Err "item"}}#item-name{{else}}#catat{{end}}">Periksa isian yang ditandai</a>.</div>{{end}}
 <div class="min-w-0">
   <div class="text-sm font-bold text-muted-foreground">{{$k.No}} · {{label "proposal_kind" $k.Kind}}</div>
   <h1 class="page-title">{{$k.Title}}</h1>
@@ -28,7 +28,20 @@
   <section class="card card-body" aria-labelledby="info">
     <h2 id="info" class="section-title">Keterangan</h2>
     <dl class="mt-2 space-y-2 text-sm">
-      <div><dt class="text-xs text-muted-foreground">Unit pengusul</dt><dd>{{nullStr $k.DepartmentName}}</dd></div>
+      <div id="unit"><dt class="text-xs text-muted-foreground">Unit pengusul</dt><dd>{{if $k.DepartmentName.Valid}}{{$k.DepartmentName.String}}{{else}}<span class="text-muted-foreground">Belum diisi / seluruh rumah sakit</span>{{end}}
+        <details class="mt-1" {{if index $d.Form "unit_open"}}open{{end}}>
+          <summary class="cursor-pointer text-xs font-bold text-aksen">{{if $k.DepartmentName.Valid}}Ubah unit{{else}}Tambah unit{{end}}</summary>
+          <form method="post" action="/app/kajian/{{$k.ID}}/unit" class="mt-2 flex flex-col gap-2" novalidate>
+            {{template "csrf" $.CSRFToken}}
+            <select class="input {{if $.Err "department_id"}}input-error{{end}}" id="unit-department" name="department_id" aria-label="Unit pengusul" {{if $.Err "department_id"}}autofocus{{end}}>
+              <option value="">Tidak ada / seluruh rumah sakit</option>
+              {{$cur := or (index $d.Form "department_id") (printf "%d" $k.DepartmentID.Int64)}}
+              {{range $d.Departments}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) $cur}}selected{{end}}>{{.Label}}</option>{{end}}
+            </select>
+            <button type="submit" class="btn btn-secondary self-start" data-busy-text="Menyimpan…">Simpan</button>
+          </form>
+          {{with $.Err "department_id"}}<p class="error-text">{{.}}</p>{{end}}
+        </details></dd></div>
       <div><dt class="text-xs text-muted-foreground">Pengusul</dt><dd>{{nullStr $k.RequesterName}}</dd></div>
       <div><dt class="text-xs text-muted-foreground">Tiket asal</dt><dd>{{if $k.TicketNo.Valid}}<a class="font-bold text-aksen hover:underline" href="/app/tickets/{{$k.TicketID.Int64}}">{{$k.TicketNo.String}}</a>{{else}}–{{end}}</dd></div>
       <div><dt class="text-xs text-muted-foreground">Diinput oleh</dt><dd>{{nullStr $k.CreatedByName}}</dd></div>

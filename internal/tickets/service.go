@@ -129,7 +129,7 @@ func (s *Service) Create(ctx context.Context, d Draft, photos []Photo) (Created,
 		}
 	}
 	for _, p := range photos {
-		k, err := s.store.Save(p.Data, now)
+		k, err := s.store.SaveExt(p.Data, now, p.Ext())
 		if err != nil {
 			cleanup()
 			return Created{}, nil, err

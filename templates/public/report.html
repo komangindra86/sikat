@@ -146,8 +146,8 @@
   </div>
 
   <div class="card card-body" data-ask-field="photo">
-    <label class="label" for="photos">Foto (opsional, maks {{$d.MaxFiles}})</label>
-    <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-input data-max-files="{{$d.MaxFiles}}">
+    <label class="label" for="photos">Foto atau PDF (opsional, maks {{$d.MaxFiles}})</label>
+    <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple data-photo-input data-max-files="{{$d.MaxFiles}}">
     <div class="mt-2 grid grid-cols-3 gap-2" data-photo-preview></div>
     <p class="mt-2 rounded-md border border-warn-solid/30 bg-warn-bg px-3 py-2 text-xs font-bold text-warn">Jangan memotret layar atau kertas yang menampilkan data pasien.</p>
     {{with $p.Err "photos"}}<p class="error-text">{{.}}</p>{{end}}

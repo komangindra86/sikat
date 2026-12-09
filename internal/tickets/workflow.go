@@ -927,7 +927,7 @@ func (s *Service) AddPhotos(ctx context.Context, id int64, u *rbac.User, photos 
 	now := s.clock.Now()
 	var keys []string
 	for _, p := range photos {
-		k, err := s.store.Save(p.Data, now)
+		k, err := s.store.SaveExt(p.Data, now, p.Ext())
 		if err != nil {
 			for _, k := range keys {
 				s.store.Remove(k)
@@ -956,7 +956,8 @@ func (s *Service) AddPhotos(ctx context.Context, id int64, u *rbac.User, photos 
 				INSERT INTO attachments (ticket_id, uploaded_by_type, uploaded_by_user_id, storage_key, original_name, mime_type,
 				                         size_bytes, width, height, sha256, visible_to_reporter, created_at)
 				VALUES (?, 'USER', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				id, u.ID, keys[i], database.NullString(truncate(p.OriginalName, 255)), p.Mime, len(p.Data), p.Width, p.Height,
+				id, u.ID, keys[i], database.NullString(truncate(p.OriginalName, 255)), p.Mime, len(p.Data),
+				database.NullInt64(int64(p.Width)), database.NullInt64(int64(p.Height)),
 				p.SHA256[:], visibleToReporter, now); err != nil {
 				return err
 			}

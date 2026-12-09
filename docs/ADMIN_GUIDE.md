@@ -73,6 +73,10 @@ kebutuhan** di Master Data › Jenis Gangguan.
 4. Lampirkan dokumen kajian (PDF/Word/Excel, maks. 10 MB), lalu **Simpan kajian**.
    Kajian langsung tersimpan sebagai arsip dan tertaut ke tiketnya.
 
+**Unit pengusul terlewat?** Di halaman kajian, bagian Keterangan, tekan **Tambah unit**
+(atau **Ubah unit**), pilih unitnya, lalu **Simpan**. Unit ini dipakai di daftar,
+filter, dan Rekap kajian per unit. Perubahan tercatat di jejak audit.
+
 **Realisasi kajian.** Di bagian **Rincian & realisasi barang** pada halaman kajian:
 
 - Saat barang datang, pilih **Barang datang**, barangnya, jumlah, dan tanggal.
@@ -110,7 +114,7 @@ yang memilih "Lainnya" menunjukkan jenis gangguan baru yang perlu ditambahkan.
   membandingkan isinya). Lakukan uji restore minimal sebulan sekali dan setelah
   update versi.
 - Dashboard Admin menandai bila backup terakhir gagal atau lebih dari sehari lalu.
-- Foto lampiran dan dokumen kajian tidak termasuk backup database — pastikan folder
+- Lampiran (foto/PDF) dan dokumen kajian tidak termasuk backup database — pastikan folder
   `storage/attachments` dan `storage/kajian` ikut disalin off-site (DEPLOYMENT.md §5).
 
 ## 5. Pemantauan sistem
@@ -147,9 +151,9 @@ tim SIMRS: INTEGRATION.md. Halaman impor CSV tersedia di `/app/integrations`
 ## 7. Keamanan & privasi
 
 - Jangan menyimpan data pasien/rekam medis di SIKAT; formulir sudah memperingatkan
-  pelapor. Hapus foto yang terlanjur memuat data pasien (Pengguna dengan hak
+  pelapor. Hapus foto/PDF yang terlanjur memuat data pasien (Pengguna dengan hak
   terkait dapat menyembunyikan dari pelapor; laporkan ke Admin untuk penghapusan).
-- Foto tiket dihapus otomatis setelah masa simpan (default 2 tahun setelah tiket
+- Lampiran tiket (foto dan PDF) dihapus otomatis setelah masa simpan (default 2 tahun setelah tiket
   ditutup); data tiket tetap.
 - Rahasia (DSN, kunci VAPID) hanya di file `.env` server (izin 600).
 - Ringkasan audit keamanan: SECURITY.md.

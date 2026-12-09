@@ -101,8 +101,8 @@ func (repository) histories(ctx context.Context, db database.DBTX, ticketID int6
 }
 
 func (repository) attachments(ctx context.Context, db database.DBTX, ticketID int64, reporterOnly bool) ([]Attachment, error) {
-	// Foto yang filenya sudah dihapus sesuai retensi tidak ditampilkan.
-	q := `SELECT id, width, height, size_bytes, uploaded_by_type, created_at FROM attachments WHERE ticket_id = ? AND file_deleted_at IS NULL`
+	// Lampiran yang filenya sudah dihapus sesuai retensi tidak ditampilkan.
+	q := `SELECT id, width, height, size_bytes, uploaded_by_type, mime_type, original_name, created_at FROM attachments WHERE ticket_id = ? AND file_deleted_at IS NULL`
 	if reporterOnly {
 		q += " AND visible_to_reporter = TRUE"
 	}
@@ -114,7 +114,7 @@ func (repository) attachments(ctx context.Context, db database.DBTX, ticketID in
 	var out []Attachment
 	for rows.Next() {
 		var a Attachment
-		if err := rows.Scan(&a.ID, &a.Width, &a.Height, &a.SizeBytes, &a.UploadedBy, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Width, &a.Height, &a.SizeBytes, &a.UploadedBy, &a.Mime, &a.OriginalName, &a.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
@@ -293,7 +293,7 @@ func (repository) addAttachment(ctx context.Context, tx *sql.Tx, ticketID int64,
 		                         size_bytes, width, height, sha256, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		ticketID, by, database.NullInt64(a.ByUser), a.Key, database.NullString(truncate(a.OriginalName, 255)), a.Mime,
-		a.Size, a.Width, a.Height, a.SHA[:], now)
+		a.Size, database.NullInt64(int64(a.Width)), database.NullInt64(int64(a.Height)), a.SHA[:], now)
 	return err
 }
 

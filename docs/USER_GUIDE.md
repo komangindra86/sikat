@@ -25,7 +25,7 @@ pegawai), **petugas IT**, dan **koordinator IT**. Admin IT: lihat ADMIN_GUIDE.md
    - **Ceritakan kendalanya** (wajib), apakah pelayanan terganggu, siapa yang terdampak.
      Pertanyaan menyesuaikan masalah yang dipilih: untuk permintaan seperti amprah
      link Zoom cukup **Jelaskan permintaannya** (tanggal, jam, nama kegiatan).
-   - Foto (opsional). **Jangan memotret layar/kertas yang menampilkan data pasien**,
+   - Foto atau PDF (opsional, mis. nota dinas). **Jangan memotret layar/kertas yang menampilkan data pasien**,
      dan jangan menulis nama pasien, nomor rekam medis, atau diagnosis.
 3. Tekan **Kirim laporan**. Anda mendapat **nomor tiket** dan **link pemantauan**.
    Simpan link tersebut (salin atau bagikan ke diri sendiri) — hanya pemegang link
@@ -36,7 +36,10 @@ pegawai), **petugas IT**, dan **koordinator IT**. Admin IT: lihat ADMIN_GUIDE.md
 - Buka link pemantauan untuk melihat status: Baru Masuk → Diterima → Sedang
   Dikerjakan → (Tertunda) → Selesai → Ditutup. Halaman diperbarui otomatis.
 - Anda dapat **menambah keterangan** bila ada informasi baru.
-- Setelah petugas menyelesaikan, jawab **"Apakah masalah sudah teratasi?"**:
+- Setelah petugas menyelesaikan, **Tindakan petugas** tampil sesuai format yang ditulis
+  petugas; tekan **Salin** untuk menyalinnya (mis. ke WA atau catatan). Teks ini tetap
+  terlihat setelah tiket ditutup.
+- Jawab **"Apakah masalah sudah teratasi?"**:
   *Sudah beres* menutup tiket; *Belum beres* (beri alasan) membuka kembali tiket.
   Bila tidak dijawab, tiket ditutup otomatis setelah 3 hari.
 
@@ -90,7 +93,7 @@ Di halaman detail tiket:
 | **Kembalikan ke antrean** | Bila tidak dapat menangani |
 | **Tambah anggota pendukung** | Petugas lain ikut menangani |
 | **Koreksi jenis gangguan** | Bila jenis yang dipilih pelapor keliru; tiket pindah ke bidang yang tepat |
-| **Catatan & foto** | Catatan internal tim, atau catatan yang terlihat pelapor |
+| **Catatan & lampiran** | Catatan internal tim, atau catatan yang terlihat pelapor. Lampiran boleh foto atau PDF (centang *Tampilkan ke pelapor* bila perlu). Teks penyelesaian punya tombol **Salin**. |
 
 Panel **SLA** menunjukkan sisa waktu respons/penyelesaian (hijau aman, kuning
 hampir habis, merah terlambat).
@@ -114,6 +117,11 @@ petugas pendukung, petugas yang mencatat tiket, dan koordinator bidangnya.
 Menu **Kegiatan**: catat pekerjaan di luar tiket (pemeliharaan rutin, instalasi,
 backup server, rapat). Kegiatan masuk ke laporan koordinator dan, bila terkait
 perangkat, ke riwayat perangkat.
+
+- **Lampiran** kegiatan boleh foto atau PDF (mis. berita acara, penawaran harga).
+- Lupa mengisi unit? Buka kegiatannya lalu tekan **Tambah unit** (atau **Ubah**),
+  pilih Unit dan Ruangan, lalu simpan. Yang dapat mengubah: pembuat, pelaksana utama,
+  koordinator, dan Kepala Instalasi.
 
 ### Notifikasi
 

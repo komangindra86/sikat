@@ -1,10 +1,13 @@
-// Package attachments memproses dan menyimpan foto lampiran.
+// Package attachments memproses dan menyimpan lampiran (foto atau PDF).
 //
 // Setiap foto:
 //   - diverifikasi dari isi file (magic bytes), bukan ekstensi;
 //   - ditolak bila dimensinya tidak wajar (mencegah "decompression bomb");
 //   - diperkecil bila terlalu besar, lalu di-encode ulang menjadi JPEG sehingga
 //     metadata EXIF/GPS dan data tersembunyi lain terbuang;
+//
+// PDF diverifikasi dari isi file (diawali "%PDF-") dan disimpan apa adanya.
+// Semua lampiran:
 //   - disimpan di luar webroot dengan nama acak dan hanya disajikan lewat handler
 //     yang memeriksa hak akses.
 package attachments
@@ -42,13 +45,19 @@ const (
 // Error yang ditampilkan ke pengguna.
 var (
 	ErrTooLarge    = errors.New("ukuran foto melebihi batas")
-	ErrNotImage    = errors.New("file bukan foto JPG, PNG, atau WebP")
+	ErrNotImage    = errors.New("file bukan foto (JPG, PNG, WebP) atau PDF")
 	ErrBadImage    = errors.New("foto rusak atau tidak dapat dibaca")
 	ErrHugeImage   = errors.New("resolusi foto terlalu besar")
 	allowedSniffed = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
 )
 
-// Processed adalah foto yang sudah dibersihkan dan siap disimpan.
+// MimePDF adalah jenis lampiran dokumen PDF.
+const MimePDF = "application/pdf"
+
+// Accept adalah nilai atribut accept untuk input lampiran.
+const Accept = "image/jpeg,image/png,image/webp,application/pdf,.pdf"
+
+// Processed adalah lampiran yang sudah dibersihkan dan siap disimpan.
 type Processed struct {
 	Data   []byte
 	Width  int
@@ -57,8 +66,19 @@ type Processed struct {
 	Mime   string
 }
 
-// Process membaca foto (maksimal maxBytes), memvalidasi, memperkecil, dan
-// meng-encode ulang menjadi JPEG.
+// IsPDF: lampiran berupa dokumen PDF (bukan foto).
+func (p Processed) IsPDF() bool { return p.Mime == MimePDF }
+
+// Ext adalah ekstensi file penyimpanan.
+func (p Processed) Ext() string {
+	if p.IsPDF() {
+		return "pdf"
+	}
+	return "jpg"
+}
+
+// Process membaca lampiran (maksimal maxBytes) dan memvalidasinya. Foto diperkecil
+// dan di-encode ulang menjadi JPEG; PDF disimpan apa adanya.
 func Process(r io.Reader, maxBytes int64) (Processed, error) {
 	raw, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
 	if err != nil {
@@ -66,6 +86,9 @@ func Process(r io.Reader, maxBytes int64) (Processed, error) {
 	}
 	if int64(len(raw)) > maxBytes {
 		return Processed{}, ErrTooLarge
+	}
+	if len(raw) > 0 && bytes.HasPrefix(raw, []byte("%PDF-")) {
+		return Processed{Data: raw, SHA256: sha256.Sum256(raw), Mime: MimePDF}, nil
 	}
 	if len(raw) == 0 || !allowedSniffed[http.DetectContentType(raw)] {
 		return Processed{}, ErrNotImage
@@ -157,6 +180,35 @@ func (s Store) path(key string) (string, error) {
 		return "", errors.New("kunci file tidak valid")
 	}
 	return filepath.Join(s.Dir, filepath.FromSlash(key)), nil
+}
+
+// Serve menyajikan lampiran dengan header aman; jenisnya dari ekstensi kunci.
+// File yang sudah tidak ada dijawab 404.
+func (s Store) Serve(w http.ResponseWriter, r *http.Request, key string) error {
+	f, err := s.Open(key)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			http.NotFound(w, r)
+			return nil
+		}
+		return err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	name := key[strings.LastIndex(key, "/")+1:]
+	if strings.HasSuffix(key, ".pdf") {
+		w.Header().Set("Content-Type", MimePDF)
+		w.Header().Set("Content-Disposition", `inline; filename="lampiran.pdf"`)
+	} else {
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Content-Disposition", "inline")
+	}
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	http.ServeContent(w, r, name, st.ModTime().Truncate(time.Second), f)
+	return nil
 }
 
 // Open membuka file untuk disajikan.

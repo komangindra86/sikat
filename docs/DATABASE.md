@@ -1,7 +1,7 @@
 # SIKAT — Rancangan Database
 
 > Status: **sesuai implementasi (PHASE 9).** Sumber kebenaran skema adalah migrasi
-> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00026); dokumen ini
+> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00027); dokumen ini
 > menjelaskan maksud & aturannya. `schema-draft.sql` adalah rancangan PHASE 0
 > (referensi sejarah; perbedaan dicatat di §0). Diagram relasi: [`ERD.md`](ERD.md).
 
@@ -25,6 +25,7 @@
 | 00015_uniform_codes | Kode lama diseragamkan ke format otomatis (UNT/RNG/BDG/KAT/ALS/SPR/PRK); `legacy_codes` (kode sebelum diseragamkan); `pending_reasons.requires_note` |
 | 00017_lapor_per_bidang | QR jenis `GLOBAL` (satu yang aktif, `active_global`); `it_categories.reporter_help` (penjelasan bidang untuk pelapor); jenis gangguan Mutu, hak akses, dan "Lainnya (bidang)"; `lapor_per_bidang_lama` (untuk Down) |
 | 00018_pegawai_dari_simrs | Tabel `employees` dihapus (nama pegawai diambil dari API pegawai SIMRS); jejak integrasi pegawai dihapus dan `EMPLOYEE` dibuang dari `entity_type` tabel integrasi. Down membuat ulang tabel kosong |
+| 00027_lampiran_pdf | CHECK `chk_attachments_mime` menerima `application/pdf` selain foto. Down gagal bila sudah ada lampiran PDF (data tidak dihapus otomatis) |
 | 00026_realisasi_kajian | `proposals.realization` (PLANNED/PARTIAL/DELIVERED/DONE, dihitung aplikasi dari rincian barang), tabel `proposal_items` (barang yang diminta: jumlah diminta, datang, diserahkan; CHECK datang ≤ diminta, diserahkan ≤ datang) dan `proposal_item_logs` (catatan barang datang/diserahkan: jumlah, tanggal, keterangan, pencatat). Down menghapus kedua tabel dan kolom status |
 | 00025_kepala_instalasi | Role `HEAD` (Kepala Instalasi IT) beserta preferensi notifikasinya; preferensi `PROPOSAL_SUBMITTED` dihapus. `proposals`: tambah `ticket_id` (tiket asal) dan `created_by` (penginput; kajian lama = admin penerima), `requester_name` opsional; hapus token, kontak, QR, dan status/penerimaan. Down mengembalikan kolom lama (kajian dianggap diterima, token NULL) dan memindahkan pengguna Kepala ke Admin IT |
 | 00024_form_per_jenis | `ticket_categories.ask_impact`, `ask_replacement`, `ask_since`, `ask_asset`, `ask_photo` (pertanyaan form lapor per jenis; bawaan TRUE) beserta pemetaan jenis bawaan. Down menghapus kolomnya |
@@ -113,7 +114,7 @@ Tabel dari master prompt (✓) dan tambahan yang diperlukan (＋) beserta alasan
 | `ticket_assignments` | ✓ | Riwayat penugasan (utama & pendukung) | UNIQUE generated → **maks satu PJ utama aktif per tiket**; user tidak dobel aktif |
 | `ticket_histories` | ✓ | Semua kejadian tiket | Append-only (trigger); CHECK actor USER wajib `actor_user_id` |
 | `ticket_comments` | ✓ | Komentar pelapor/petugas, catatan internal | Append-only |
-| `attachments` | ✓ | Foto tiket/kegiatan/pemeliharaan | CHECK tepat satu pemilik; CHECK MIME jpeg/png/webp; `file_deleted_at` = file dihapus sesuai retensi (metadata tetap) |
+| `attachments` | ✓ | Foto/PDF tiket, kegiatan, pemeliharaan | CHECK tepat satu pemilik; CHECK MIME jpeg/png/webp/pdf (sejak `00027`); `width`/`height` NULL untuk PDF; `file_deleted_at` = file dihapus sesuai retensi (metadata tetap) |
 
 ### 2.5 Prioritas & SLA
 

@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,6 +74,57 @@ func TestProcessRejects(t *testing.T) {
 	hdr[29], hdr[30], hdr[31], hdr[32] = byte(crc>>24), byte(crc>>16), byte(crc>>8), byte(crc)
 	if _, err := Process(bytes.NewReader(hdr), 1<<20); err != ErrHugeImage {
 		t.Fatalf("resolusi raksasa harus ditolak sebelum decode: %v", err)
+	}
+}
+
+func TestProcessPDF(t *testing.T) {
+	raw := []byte("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n")
+	p, err := Process(bytes.NewReader(raw), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.IsPDF() || p.Ext() != "pdf" || p.Mime != MimePDF || !bytes.Equal(p.Data, raw) || p.Width != 0 {
+		t.Fatalf("PDF disimpan apa adanya: %+v", p.Mime)
+	}
+	if _, err := Process(bytes.NewReader(raw), 10); err != ErrTooLarge {
+		t.Fatalf("PDF melebihi batas: %v", err)
+	}
+	if _, err := Process(strings.NewReader("bukan %PDF- di awal"), 1<<20); err != ErrNotImage {
+		t.Fatalf("file yang hanya memuat teks %%PDF- di tengah ditolak: %v", err)
+	}
+	img, err := Process(bytes.NewReader(pngBytes(t, 20, 20)), 1<<20)
+	if err != nil || img.IsPDF() || img.Ext() != "jpg" {
+		t.Fatalf("foto tetap JPEG: %v", err)
+	}
+}
+
+func TestStoreServe(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	now := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
+	pdf, err := s.SaveExt([]byte("%PDF-1.4\n%%EOF"), now, "pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	if err := s.Serve(rec, httptest.NewRequest("GET", "/x", nil), pdf); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Header().Get("Content-Type") != MimePDF || !strings.HasPrefix(rec.Header().Get("Content-Disposition"), "inline") || !strings.HasPrefix(rec.Body.String(), "%PDF-") {
+		t.Fatalf("PDF disajikan inline: %v", rec.Header())
+	}
+	jpg, err := s.Save([]byte{0xff, 0xd8, 0xff}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec = httptest.NewRecorder()
+	_ = s.Serve(rec, httptest.NewRequest("GET", "/x", nil), jpg)
+	if rec.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("foto disajikan sebagai JPEG: %v", rec.Header())
+	}
+	rec = httptest.NewRecorder()
+	_ = s.Serve(rec, httptest.NewRequest("GET", "/x", nil), "2026/12/tidak-ada.pdf")
+	if rec.Code != 404 {
+		t.Fatalf("file hilang = 404, dapat %d", rec.Code)
 	}
 }
 
