@@ -243,6 +243,13 @@ func TestActivityHistoryAndManualEntries(t *testing.T) {
 	if !hist[0].VoidedAt.Valid {
 		t.Fatal("kegiatan batal → entri riwayat dibatalkan")
 	}
+	// Riwayat perangkat append-only: kegiatan yang sudah tercatat tidak dapat dihapus, walau entrinya batal.
+	if in, err := e.act.InDeviceHistory(ctx, id); err != nil || !in {
+		t.Fatalf("kegiatan tercatat di riwayat perangkat: %v %v", in, err)
+	}
+	if err := e.act.Delete(ctx, e.tech, id); err != activities.ErrInDeviceHistory {
+		t.Fatalf("hapus kegiatan yang ada di riwayat perangkat ditolak, dapat %v", err)
+	}
 	form["status"], form["result"] = "DONE", "Ulang"
 	_, _, _ = e.act.Update(ctx, e.tech, id, testutil.Form(form), none)
 	hist, _ = e.ms.History(ctx, e.asset)

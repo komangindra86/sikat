@@ -100,3 +100,97 @@ func (s *Service) ChangeCategory(ctx context.Context, id int64, u *rbac.User, ca
 	}
 	return nil, nil
 }
+
+// CorrectLocation mengoreksi unit/ruangan lokasi gangguan yang salah dipilih pelapor.
+// Boleh oleh penanggung jawab atau anggota pendukung tiket, koordinator bidangnya,
+// dan Kepala Instalasi. Tiket dibatalkan tidak dapat dikoreksi; tiket ditutup hanya
+// oleh koordinator/Kepala. SLA aktif dihitung ulang karena kebijakan SLA dapat
+// bergantung pada unit. Prioritas tidak diubah otomatis (ubah lewat "Ubah prioritas").
+func (s *Service) CorrectLocation(ctx context.Context, id int64, u *rbac.User, departmentID, roomID int64, reason string) (map[string]string, error) {
+	errs := map[string]string{}
+	reason = cleanText(reason, 255, "Alasan", true, errs, "location_reason")
+	if departmentID <= 0 {
+		errs["location_department_id"] = "Pilih unit yang benar."
+	}
+	if len(errs) > 0 {
+		return errs, nil
+	}
+	now := s.clock.Now()
+	err := database.WithTxRetry(ctx, s.db, 3, func(tx *sql.Tx) error {
+		t, err := lockTicket(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		coord := false
+		if u.Has(rbac.PermTicketTakeover) {
+			coord = requireField(ctx, tx, u, t.ITCategoryID) == nil
+		}
+		if !coord {
+			team := t.isPrimary(u)
+			if !team {
+				if team, err = isSupport(ctx, tx, id, u.ID); err != nil {
+					return err
+				}
+			}
+			if !team || !u.Has(rbac.PermTicketWork) {
+				return ErrForbidden
+			}
+		}
+		if t.Status == workflows.Cancelled || (t.Status == workflows.Closed && !coord) {
+			return ErrTransition
+		}
+		d := Draft{DepartmentID: departmentID, RoomID: roomID}
+		critical, err := s.resolveLocation(ctx, tx, &d, errs)
+		if err != nil || len(errs) > 0 {
+			if errs["room_id"] != "" {
+				errs["location_room_id"] = errs["room_id"]
+				delete(errs, "room_id")
+			}
+			if errs["department_id"] != "" {
+				errs["location_department_id"] = errs["department_id"]
+				delete(errs, "department_id")
+			}
+			return err
+		}
+		oldDept := t.DepartmentID.Int64
+		var oldRoom sql.NullInt64
+		var oldName, newName string
+		if err := tx.QueryRowContext(ctx, `
+			SELECT t.room_id, CONCAT_WS(' · ', d.name, r.name) FROM tickets t
+			  LEFT JOIN departments d ON d.id = t.department_id LEFT JOIN rooms r ON r.id = t.room_id
+			 WHERE t.id = ?`, id).Scan(&oldRoom, &oldName); err != nil {
+			return err
+		}
+		if oldDept == d.DepartmentID && oldRoom.Int64 == d.RoomID {
+			errs["location_department_id"] = "Lokasi tidak berubah."
+			return nil
+		}
+		if err := tx.QueryRowContext(ctx, `
+			SELECT CONCAT_WS(' · ', d.name, (SELECT name FROM rooms WHERE id = ?)) FROM departments d WHERE d.id = ?`,
+			d.RoomID, d.DepartmentID).Scan(&newName); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE tickets SET department_id = ?, room_id = ?, critical_service = ?, version = version + 1, updated_at = ?
+			 WHERE id = ?`, d.DepartmentID, database.NullInt64(d.RoomID), critical, now, id); err != nil {
+			return err
+		}
+		if !workflows.IsTerminal(t.Status) && t.Status != workflows.Resolved {
+			t.DepartmentID = sql.NullInt64{Int64: d.DepartmentID, Valid: true}
+			if err := s.reassignSLA(ctx, tx, t, t.Priority, t.FirstResponseAt.Valid, now); err != nil {
+				return err
+			}
+		}
+		meta := map[string]any{"from_department_id": oldDept, "from_room_id": oldRoom.Int64,
+			"to_department_id": d.DepartmentID, "to_room_id": d.RoomID, "critical_service": critical}
+		if oldName == "" {
+			oldName = "(tanpa lokasi)"
+		}
+		return s.repo.addHistory(ctx, tx, historyEntry{TicketID: id, Event: EventLocationChanged, ActorType: "USER",
+			ActorID: u.ID, Note: oldName + " → " + newName + ": " + reason, Meta: jsonMeta(meta), NoNotify: true}, now)
+	})
+	if err != nil || len(errs) > 0 {
+		return errs, err
+	}
+	return nil, nil
+}

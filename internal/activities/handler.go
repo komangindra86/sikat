@@ -30,6 +30,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/", h.list)
 	r.Get("/attachments/{aid}", h.attachment)
 	r.Get("/{id}", h.detail)
+	r.Post("/{id}/delete", h.delete) // hanya pembuat (dicek di service)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireCreate)
 		r.Get("/new", h.newForm)
@@ -79,7 +80,10 @@ type detailData struct {
 	A           Activity
 	Attachments []Attachment
 	CanEdit     bool
-	MaxFiles    int
+	CanDelete   bool
+	// InHistory: kegiatan sudah tercatat di riwayat perangkat (tidak dapat dihapus).
+	InHistory bool
+	MaxFiles  int
 }
 
 func atoi(s string) int64 {
@@ -101,7 +105,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		TypeID: atoi(q.Get("type_id")), ITCategoryID: atoi(q.Get("it_category_id")),
 		Status: q.Get("status"), Search: q.Get("q"), Limit: pager.PerPage, Offset: pager.Offset(),
 	}
-	all := u.Has(rbac.PermActivityAll) || u.Has(rbac.PermActivityView)
+	all := u.Has(rbac.PermActivityView) // hanya Kepala Instalasi melihat kegiatan semua petugas
 	if all {
 		f.MemberID = atoi(q.Get("user_id"))
 	} else {
@@ -244,11 +248,34 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) {
 		h.Renderer.ServerError(w, r, err)
 		return
 	}
-	h.Renderer.Render(w, r, http.StatusOK, "activities/detail", web.Page{
-		Title: a.No, Nav: "activities",
-		Data: detailData{A: a, Attachments: atts, CanEdit: CanEdit(a, reqctx.UserFrom(r.Context())),
-			MaxFiles: h.Settings.Int(r.Context(), settings.KeyUploadMaxFiles)},
-	})
+	u := reqctx.UserFrom(r.Context())
+	d := detailData{A: a, Attachments: atts, CanEdit: CanEdit(a, u), CanDelete: CanDelete(a, u),
+		MaxFiles: h.Settings.Int(r.Context(), settings.KeyUploadMaxFiles)}
+	if d.CanDelete {
+		if d.InHistory, err = h.Service.InDeviceHistory(r.Context(), a.ID); err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+	}
+	h.Renderer.Render(w, r, http.StatusOK, "activities/detail", web.Page{Title: a.No, Nav: "activities", Data: d})
+}
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.load(w, r)
+	if !ok {
+		return
+	}
+	err := h.Service.Delete(r.Context(), reqctx.UserFrom(r.Context()), a.ID)
+	switch {
+	case errors.Is(err, ErrForbidden):
+		h.Renderer.Error(w, r, http.StatusForbidden, "Hanya pembuat kegiatan yang dapat menghapusnya.")
+	case errors.Is(err, ErrInDeviceHistory):
+		h.Renderer.Redirect(w, r, "/app/activities/"+strconv.FormatInt(a.ID, 10), "error", err.Error())
+	case err != nil:
+		h.Renderer.ServerError(w, r, err)
+	default:
+		h.Renderer.Redirect(w, r, "/app/activities", "success", "Kegiatan "+a.No+" dihapus.")
+	}
 }
 
 func wita(t time.Time) string { return t.In(clock.Location).Format("2006-01-02T15:04") }

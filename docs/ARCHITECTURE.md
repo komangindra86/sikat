@@ -304,6 +304,12 @@ koordinator boleh memegang beberapa bidang (diatur Admin di Master Data › Bida
   Dibatalkan). Bidang mengikuti jenis baru, kebijakan SLA dipilih ulang
   (`sla_revision` naik), histori `CATEGORY_CHANGED`, jenis pilihan pelapor
   disimpan di `reported_ticket_category_id`. Alasan wajib kecuali memilah dari Triase.
+- `tickets.Service.CorrectLocation`: penanggung jawab/anggota pendukung, koordinator
+  bidang, atau Kepala mengoreksi `department_id`/`room_id` (validasi sama dengan
+  pembuatan tiket: ruangan harus milik unit). `critical_service` mengikuti lokasi baru,
+  SLA tiket aktif dipilih ulang (kebijakan bisa bergantung unit), prioritas tidak
+  diubah. Histori `LOCATION_CHANGED` (tanpa notifikasi), alasan wajib. Ditolak untuk
+  tiket Dibatalkan; tiket Ditutup hanya koordinator/Kepala.
 - Bila bidang berubah → event `TICKET_TRANSFERRED`: koordinator bidang baru, serta
   petugas berkompetensi bidang baru (tiket belum diambil) atau anggota tim (sudah diambil).
 - Laporan "Pemilahan jenis gangguan" menampilkan tiket triase/dikoreksi beserta

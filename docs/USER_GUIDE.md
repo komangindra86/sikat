@@ -68,9 +68,9 @@ aplikasi* / *Tambah ke Layar Utama*).
 Ringkasan: tiket **tersedia untuk saya** (sesuai kompetensi), **tiket saya**,
 sedang dikerjakan, tertunda, selesai bulan ini, tiket kritis, **SLA mendekati
 batas**, dan beban kerja tim. Panel **Kegiatan saya** menampilkan kegiatan Anda yang
-direncanakan atau sedang berlangsung; klik untuk membuka detailnya. Koordinator dan
-Kepala Instalasi melihat kegiatan semua petugas, dan Kepala juga melihat **Kajian
-belum selesai**.
+direncanakan atau sedang berlangsung; klik untuk membuka detailnya. Hanya Kepala
+Instalasi yang melihat kegiatan semua petugas, juga panel **Kajian belum selesai**.
+Petugas dan koordinator hanya melihat kegiatan mereka sendiri.
 
 ### Antrean & mengambil tiket
 
@@ -79,6 +79,13 @@ belum selesai**.
   daftar) tampil untuk semua petugas.
 - Tekan **Ambil tiket**. Satu tiket hanya punya satu penanggung jawab; bila dua
   petugas menekan bersamaan, hanya satu yang berhasil.
+- Tab **Tiket saya** memuat semua tiket yang Anda ambil, baik yang masih ditangani
+  maupun yang sudah selesai. Gunakan **Semua**, **Belum selesai**, atau **Sudah selesai**
+  (angka di tombol = jumlah tiketnya).
+  - Tiket yang masih ditangani tampil di atas, disusul tiket yang sudah selesai
+    (terbaru di atas).
+  - Tiket selesai diberi keterangan *Diselesaikan … · menunggu konfirmasi pelapor*
+    atau *Selesai & ditutup …*.
 
 ### Mengerjakan tiket
 
@@ -93,6 +100,7 @@ Di halaman detail tiket:
 | **Kembalikan ke antrean** | Bila tidak dapat menangani |
 | **Tambah anggota pendukung** | Petugas lain ikut menangani |
 | **Koreksi jenis gangguan** | Bila jenis yang dipilih pelapor keliru; tiket pindah ke bidang yang tepat |
+| **Koreksi lokasi** | Kartu **Lokasi**, bila pelapor salah memilih unit atau ruangan. Pilih unit dan ruangan yang benar, lalu isi alasannya. Tercatat di histori. Penanggung jawab, petugas pendukung, koordinator bidang, dan Kepala Instalasi dapat mengoreksi. |
 | **Catatan & lampiran** | Catatan internal tim, atau catatan yang terlihat pelapor. Lampiran boleh foto atau PDF (centang *Tampilkan ke pelapor* bila perlu). Teks penyelesaian punya tombol **Salin**. |
 
 Panel **SLA** menunjukkan sisa waktu respons/penyelesaian (hijau aman, kuning
@@ -121,7 +129,13 @@ perangkat, ke riwayat perangkat.
 - **Lampiran** kegiatan boleh foto atau PDF (mis. berita acara, penawaran harga).
 - Lupa mengisi unit? Buka kegiatannya lalu tekan **Tambah unit** (atau **Ubah**),
   pilih Unit dan Ruangan, lalu simpan. Yang dapat mengubah: pembuat, pelaksana utama,
-  koordinator, dan Kepala Instalasi.
+  dan Kepala Instalasi.
+- Anda hanya melihat kegiatan yang Anda buat atau ikuti. Kepala Instalasi melihat
+  kegiatan semua petugas.
+- **Hapus kegiatan**: hanya pembuat kegiatan yang dapat menghapusnya, lewat tombol
+  **Hapus** di detail kegiatan. Kegiatan, anggota, dan lampirannya terhapus permanen.
+  Kegiatan yang sudah tercatat di riwayat perangkat tidak dapat dihapus; ubah
+  statusnya menjadi **Dibatalkan**.
 
 ### Notifikasi
 
@@ -159,7 +173,9 @@ Semua kemampuan petugas, ditambah:
   Status, Hasil/Keterangan — terisi otomatis dari tiket & kegiatan), rekap per
   bidang/unit/petugas/prioritas, SLA, waktu respons/penyelesaian, beban kerja,
   pemilahan jenis gangguan, downtime perangkat. Filter periode (WITA) dan unduh
-  **Excel/PDF**.
+  **Excel/PDF**. Baris laporan rinci tersusun dari yang terbaru di atas.
+- **Kegiatan**: seperti petugas, Anda hanya melihat kegiatan yang Anda buat atau
+  ikuti.
 
 ---
 

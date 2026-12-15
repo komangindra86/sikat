@@ -43,6 +43,7 @@ const (
 	EventPriorityChanged = "PRIORITY_CHANGED"
 	EventPhotoAdded      = "PHOTO_ADDED"
 	EventCategoryChanged = "CATEGORY_CHANGED"
+	EventLocationChanged = "LOCATION_CHANGED"
 	EventLinkRenewed     = "LINK_RENEWED"
 )
 

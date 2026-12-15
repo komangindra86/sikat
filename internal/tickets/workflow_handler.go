@@ -24,6 +24,8 @@ type Actions struct {
 	Recategorize bool
 	// RenewLink: buat link pemantauan baru untuk pelapor (lihat canRenewLink).
 	RenewLink bool
+	// Relocate: koreksi unit/ruangan pilihan pelapor (tim tiket, koordinator bidang, Kepala).
+	Relocate bool
 }
 
 // Any bernilai true bila ada aksi alur kerja yang tersedia.
@@ -60,7 +62,9 @@ func computeActions(t Ticket, u *rbac.User, members []Member, coordOK bool) Acti
 		Support:      (primary || coord) && teamStatus,
 		Comment:      !workflows.IsTerminal(t.Status) || u.Has(rbac.PermTicketTakeover),
 		Photo:        (primary || support || u.Has(rbac.PermTicketTakeover)) && t.Status != workflows.Cancelled,
-		RenewLink:    canRenewLink(primary, support, t.CreatedByID.Valid && t.CreatedByID.Int64 == u.ID, coord),
+		Relocate: ((primary || support) && u.Has(rbac.PermTicketWork) && t.Status != workflows.Closed || coord) &&
+			t.Status != workflows.Cancelled,
+		RenewLink: canRenewLink(primary, support, t.CreatedByID.Valid && t.CreatedByID.Int64 == u.ID, coord),
 	}
 }
 
@@ -80,6 +84,10 @@ type detailView struct {
 	Staff          []Option
 	SpareParts     []SparePart
 	Kajian         []KajianLink
+	Departments    []Option // koreksi lokasi
+	Rooms          []Option // ruangan unit tiket saat ini (koreksi lokasi)
+	LocDept        int64    // unit/ruangan terpilih di form koreksi lokasi
+	LocRoom        int64
 	Open           string // form yang dibuka kembali setelah error validasi
 	Form           map[string]string
 	MaxFiles       int
@@ -148,6 +156,22 @@ func (h *Handler) renderDetail(w http.ResponseWriter, r *http.Request, id int64,
 			return
 		}
 		v.Categories = groupCategories(cats)
+	}
+	if acts.Relocate {
+		if v.Departments, err = h.Service.Departments(ctx); err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+		v.LocDept, v.LocRoom = t.DepartmentID.Int64, t.RoomID.Int64
+		if open == "location" {
+			v.LocDept, v.LocRoom = atoi(v.Form["department_id"]), atoi(v.Form["room_id"])
+		}
+		if v.LocDept > 0 {
+			if v.Rooms, err = h.Service.DepartmentRooms(ctx, v.LocDept); err != nil {
+				h.Renderer.ServerError(w, r, err)
+				return
+			}
+		}
 	}
 	if acts.Support {
 		if v.Staff, err = h.Service.StaffOptions(ctx); err != nil {
@@ -362,4 +386,11 @@ func groupCategories(cats []Category) []CategoryGroup {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return !out[i].IsTriage && out[j].IsTriage })
 	return out
+}
+
+func (h *Handler) correctLocation(w http.ResponseWriter, r *http.Request) {
+	h.act(w, r, "location", "Lokasi tiket dikoreksi.", func(id int64, u *rbac.User) (map[string]string, error) {
+		return h.Service.CorrectLocation(r.Context(), id, u, atoi(r.PostFormValue("department_id")),
+			atoi(r.PostFormValue("room_id")), r.PostFormValue("location_reason"))
+	})
 }

@@ -30,6 +30,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/{id}", h.detail)
 	r.Get("/{id}/dokumen", h.download)
 	r.Post("/{id}/unit", h.setUnit)
+	r.Post("/{id}/link", h.setLink)
 	r.Post("/{id}/barang", h.addItem)
 	r.Post("/{id}/barang/{item}/hapus", h.deleteItem)
 	r.Post("/{id}/realisasi", h.record)
@@ -251,6 +252,33 @@ func (h *Handler) setUnit(w http.ResponseWriter, r *http.Request) {
 		h.renderDetail(w, r, http.StatusUnprocessableEntity, p, map[string]string{"department_id": raw, "unit_open": "1"}, map[string]string{"department_id": msg})
 	default:
 		h.Renderer.Redirect(w, r, url, "success", "Unit pengusul disimpan.")
+	}
+}
+
+// setLink mengisi, mengubah, atau menghapus tautan kajian.
+func (h *Handler) setLink(w http.ResponseWriter, r *http.Request) {
+	id, ok := web.IDParam(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	raw := r.PostFormValue("link")
+	msg, err := h.Service.SetLink(ctx, reqctx.UserFrom(ctx), id, raw)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		h.Renderer.Error(w, r, http.StatusNotFound, "Data tidak ditemukan.")
+	case err != nil:
+		h.Renderer.ServerError(w, r, err)
+	case msg != "":
+		p, gerr := h.Service.Get(ctx, id)
+		if gerr != nil {
+			h.Renderer.ServerError(w, r, gerr)
+			return
+		}
+		h.renderDetail(w, r, http.StatusUnprocessableEntity, p, map[string]string{"link": raw, "link_open": "1"}, map[string]string{"link": msg})
+	default:
+		h.Renderer.Redirect(w, r, "/app/kajian/"+strconv.FormatInt(id, 10), "success", "Tautan kajian disimpan.")
 	}
 }
 

@@ -61,6 +61,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/{id}/takeover", h.takeOver)
 	r.Post("/{id}/priority", h.changePriority)
 	r.Post("/{id}/category", h.changeCategory)
+	r.Post("/{id}/location", h.correctLocation)
 	r.Post("/{id}/support", h.addSupport)
 	r.Post("/{id}/support/{uid}/remove", h.removeSupport)
 	r.Post("/{id}/link", h.renewLink)
@@ -83,6 +84,8 @@ type queueData struct {
 	SelfURL         string
 	// CoordinatedFields: bidang yang dikoordinasi (koordinator).
 	CoordinatedFields []string
+	// Mine: jumlah tiket yang diambil pengguna per tahap (tab Tiket saya).
+	Mine MineCounts
 }
 
 type cardData struct {
@@ -126,6 +129,16 @@ func (h *Handler) queue(w http.ResponseWriter, r *http.Request) {
 	if p := q.Get("priority"); priority.ValidPriority(p) {
 		f.Priority = p
 	}
+	var mine MineCounts
+	if mode == "mine" {
+		if st := q.Get("tahap"); st == StageActive || st == StageDone {
+			f.Stage = st
+		}
+		if mine, err = h.Service.MineCounts(ctx, u.ID); err != nil {
+			h.Renderer.ServerError(w, r, err)
+			return
+		}
+	}
 	showAll := q.Get("semua") == "1"
 	// Koordinator: antrean baru & aktif default ke bidang yang dikoordinasinya.
 	var fields []string
@@ -162,7 +175,7 @@ func (h *Handler) queue(w http.ResponseWriter, r *http.Request) {
 		Title: "Antrean Tiket", Nav: "tickets",
 		Data: queueData{Mode: mode, Tickets: list, Pager: pager, Filter: f, HasCompetencies: hasComp, Workload: wl,
 			Departments: depts, CanClaim: u.Has(rbac.PermTicketClaim), CanCreate: u.Has(rbac.PermTicketCreate),
-			ShowAll: showAll, UserID: u.ID, SelfURL: r.URL.RequestURI(), CoordinatedFields: fields},
+			ShowAll: showAll, UserID: u.ID, SelfURL: r.URL.RequestURI(), CoordinatedFields: fields, Mine: mine},
 	})
 }
 

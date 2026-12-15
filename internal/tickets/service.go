@@ -372,6 +372,11 @@ func (s *Service) PublicAttachmentKey(ctx context.Context, token string, attachm
 func (s *Service) Store() attachments.Store { return s.store }
 
 // Queue mengembalikan antrean/daftar tiket petugas.
+// MineCounts menghitung tiket yang diambil pengguna: belum selesai dan sudah selesai.
+func (s *Service) MineCounts(ctx context.Context, userID int64) (MineCounts, error) {
+	return s.repo.mineCounts(ctx, s.db, userID)
+}
+
 func (s *Service) Queue(ctx context.Context, f QueueFilter) ([]Ticket, int, error) {
 	if f.Limit <= 0 || f.Limit > 100 {
 		f.Limit = 50

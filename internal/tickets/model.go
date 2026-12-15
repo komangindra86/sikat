@@ -48,6 +48,7 @@ type Ticket struct {
 	PriorityRuleName sql.NullString
 	DepartmentID     sql.NullInt64
 	DepartmentName   sql.NullString
+	RoomID           sql.NullInt64
 	RoomName         sql.NullString
 	RoomLocation     sql.NullString
 	AssetID          sql.NullInt64
@@ -230,11 +231,27 @@ type QueueFilter struct {
 	// OnlyCoordinated: hanya bidang yang dikoordinasi pengguna (koordinator per bidang).
 	OnlyCoordinated bool
 	// ITCategoryID: hanya satu bidang (mis. tiket triase dari tautan dashboard).
-	ITCategoryID  int64
-	Priority      string
-	DepartmentID  int64
+	ITCategoryID int64
+	Priority     string
+	DepartmentID int64
+	// Stage (mode mine): "" semua, StageActive belum selesai, StageDone sudah selesai/berakhir.
+	Stage         string
 	Limit, Offset int
 }
+
+// Tahap tiket di "Tiket saya".
+const (
+	StageActive = "aktif"
+	StageDone   = "selesai"
+)
+
+// MineCounts adalah jumlah tiket yang diambil pengguna, per tahap.
+type MineCounts struct {
+	Active, Done int
+}
+
+// All adalah jumlah seluruh tiket yang diambil.
+func (m MineCounts) All() int { return m.Active + m.Done }
 
 // Workload adalah beban kerja satu petugas.
 type Workload struct {

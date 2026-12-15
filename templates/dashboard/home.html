@@ -26,7 +26,7 @@
   <div class="metrics sm:grid-cols-4">
     {{if .User.Can "ticket.claim"}}
     {{template "metric" (dict "Href" "/app/tickets" "Label" "Tersedia untuk saya" "Value" $ts.AvailableForMe "Dot" "")}}
-    {{template "metric" (dict "Href" "/app/tickets?mode=mine" "Label" "Tiket saya" "Value" $ts.MineActive "Dot" "")}}
+    {{template "metric" (dict "Href" "/app/tickets?mode=mine&amp;tahap=aktif" "Label" "Tiket saya" "Value" $ts.MineActive "Dot" "")}}
     {{end}}
     {{template "metric" (dict "Href" "/app/tickets?semua=1" "Label" "Baru masuk" "Value" (index $ts.ByStatus "NEW") "Dot" "blue")}}
     {{template "metric" (dict "Href" "/app/tickets?mode=active" "Label" "Diterima" "Value" (index $ts.ByStatus "CLAIMED") "Dot" "indigo")}}
@@ -152,9 +152,9 @@
   <h2 id="tiket-saya" class="section-title mb-2.5">Tiket</h2>
   <div class="metrics grid-cols-2 sm:grid-cols-4">
     {{template "metric" (dict "Href" "/app/tickets" "Label" "Tersedia untuk saya" "Value" $v.Available "Dot" "blue")}}
-    {{template "metric" (dict "Href" "/app/tickets?mode=mine" "Label" "Tiket saya" "Value" $v.Mine "Dot" "indigo")}}
-    {{template "metric" (dict "Href" "/app/tickets?mode=mine" "Label" "Sedang dikerjakan" "Value" $v.InProgress "Dot" "amber")}}
-    {{template "metric" (dict "Href" "/app/tickets?mode=mine" "Label" "Tertunda" "Value" $v.Pending "Dot" "orange")}}
+    {{template "metric" (dict "Href" "/app/tickets?mode=mine&amp;tahap=aktif" "Label" "Tiket saya" "Value" $v.Mine "Dot" "indigo")}}
+    {{template "metric" (dict "Href" "/app/tickets?mode=mine&amp;tahap=aktif" "Label" "Sedang dikerjakan" "Value" $v.InProgress "Dot" "amber")}}
+    {{template "metric" (dict "Href" "/app/tickets?mode=mine&amp;tahap=aktif" "Label" "Tertunda" "Value" $v.Pending "Dot" "orange")}}
     {{template "metric" (dict "Href" "/app/reports/koordinator" "Label" "Saya selesaikan bulan ini" "Value" $v.DoneMonth "Dot" "green")}}
     {{template "metric" (dict "Href" "/app/tickets?priority=CRITICAL&semua=1" "Label" "Tiket kritis aktif" "Value" $v.CriticalActive "Dot" "red")}}
     {{template "metric" (dict "Href" "/app/tickets?semua=1" "Label" "Baru masuk (semua)" "Value" $v.NewCount "Dot" "")}}

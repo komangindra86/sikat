@@ -29,10 +29,10 @@ Instalasi server: DEPLOYMENT.md.
 
 | Role | Dapat |
 |---|---|
-| Kepala Instalasi IT | **Semua fitur**: beranda seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas, maintenance, laporan, SLA, perangkat, input **kajian kebutuhan**, dan semua hak Admin IT. Dapat diberi kompetensi bidang dan dipilih sebagai anggota tim tiket |
+| Kepala Instalasi IT | **Semua fitur**: beranda seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas (satu-satunya role yang melihat kegiatan semua petugas), maintenance, laporan, SLA, perangkat, input **kajian kebutuhan**, dan semua hak Admin IT. Dapat diberi kompetensi bidang dan dipilih sebagai anggota tim tiket |
 | Admin IT | Akun, master data, QR, konfigurasi (SLA, prioritas, notifikasi), backup, jejak audit, laporan semua |
-| Koordinator IT | Semua tiket (fokus bidangnya), ambil alih/prioritas/batal/tutup tiket bidangnya, SLA, perangkat sering rusak, laporan semua |
-| Petugas IT | Antrean & tiket sendiri, kegiatan internal, laporan pribadi |
+| Koordinator IT | Semua tiket (fokus bidangnya), ambil alih/prioritas/batal/tutup/koreksi lokasi tiket bidangnya, SLA, perangkat sering rusak, laporan semua. Kegiatan: hanya yang ia buat atau ikuti |
+| Petugas IT | Antrean dan **Tiket saya** (semua tiket yang pernah diambil, selesai maupun belum), koreksi lokasi tiket yang ditanganinya, kegiatan sendiri (hapus kegiatan yang dibuatnya), laporan pribadi |
 
 - Harus tersisa minimal satu **Admin IT atau Kepala Instalasi IT** aktif. Pilihan role
   hanya menampilkan role yang dikenali aplikasi.
@@ -70,12 +70,17 @@ kebutuhan** di Master Data › Jenis Gangguan.
    ringkasan, unit, dan pengusul terisi dari tiket; sesuaikan bila perlu.
 3. Isi **Barang yang diminta** (nama, jumlah, satuan), mis. Printer 2 unit dan
    Tablet 1 unit. Untuk sistem/aplikasi, isi modul atau fitur yang diminta.
-4. Lampirkan dokumen kajian (PDF/Word/Excel, maks. 10 MB), lalu **Simpan kajian**.
+4. Lampirkan dokumen kajian (PDF/Word/Excel, maks. 10 MB). Bila ada, isi juga
+   **Tautan** (mis. e-katalog atau Google Drive). Lalu tekan **Simpan kajian**.
    Kajian langsung tersimpan sebagai arsip dan tertaut ke tiketnya.
 
 **Unit pengusul terlewat?** Di halaman kajian, bagian Keterangan, tekan **Tambah unit**
 (atau **Ubah unit**), pilih unitnya, lalu **Simpan**. Unit ini dipakai di daftar,
 filter, dan Rekap kajian per unit. Perubahan tercatat di jejak audit.
+
+**Tautan kajian.** Di bawah dokumen kajian, tekan **Tambah tautan** (atau **Ubah tautan**),
+tempel alamatnya, lalu **Simpan**. Kosongkan untuk menghapus. Tautan harus berupa
+alamat http/https dan dibuka di tab baru. Perubahan tercatat di jejak audit.
 
 **Realisasi kajian.** Di bagian **Rincian & realisasi barang** pada halaman kajian:
 

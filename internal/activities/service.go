@@ -20,6 +20,9 @@ import (
 var (
 	ErrNotFound  = errors.New("kegiatan tidak ditemukan")
 	ErrForbidden = errors.New("Anda tidak berhak mengubah kegiatan ini.")
+	// ErrInDeviceHistory: kegiatan sudah tercatat di riwayat perangkat (append-only),
+	// sehingga tidak dapat dihapus; batalkan kegiatan sebagai gantinya.
+	ErrInDeviceHistory = errors.New("Kegiatan ini sudah tercatat di riwayat perangkat sehingga tidak dapat dihapus. Ubah statusnya menjadi Dibatalkan.")
 )
 
 // Service berisi aturan bisnis kegiatan internal.
@@ -42,6 +45,72 @@ func (s *Service) fireSaved(ctx context.Context, tx *sql.Tx, id int64, in Input,
 		Title: in.Title, Description: in.Description, Result: in.Result, Date: in.Date,
 		StartedAt: in.StartedAt, EndedAt: in.EndedAt, LeadID: in.LeadID, ActorID: actor,
 	})
+}
+
+// InDeviceHistory: kegiatan sudah punya entri riwayat perangkat (termasuk yang dibatalkan).
+func (s *Service) InDeviceHistory(ctx context.Context, id int64) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM asset_maintenance_histories WHERE activity_id = ?`, id).Scan(&n)
+	return n > 0, err
+}
+
+// Delete menghapus kegiatan beserta anggota dan lampirannya. Hanya pembuat kegiatan
+// yang boleh menghapus. Kegiatan yang sudah tercatat di riwayat perangkat (append-only)
+// ditolak dengan ErrInDeviceHistory. File lampiran dihapus setelah transaksi berhasil.
+func (s *Service) Delete(ctx context.Context, u *rbac.User, id int64) error {
+	a, err := s.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !CanDelete(a, u) {
+		return ErrForbidden
+	}
+	var keys []string
+	err = database.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+		now := s.clock.Now()
+		rows, err := tx.QueryContext(ctx, `SELECT storage_key FROM attachments WHERE activity_id = ? FOR UPDATE`, id)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var k string
+			if err := rows.Scan(&k); err != nil {
+				rows.Close()
+				return err
+			}
+			keys = append(keys, k)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		var inHistory int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM asset_maintenance_histories WHERE activity_id = ? FOR UPDATE`, id).Scan(&inHistory); err != nil {
+			return err
+		}
+		if inHistory > 0 {
+			return ErrInDeviceHistory
+		}
+		for _, q := range []string{
+			`DELETE FROM attachments WHERE activity_id = ?`,
+			`DELETE FROM activity_members WHERE activity_id = ?`,
+			`DELETE FROM internal_activities WHERE id = ?`,
+		} {
+			if _, err := tx.ExecContext(ctx, q, id); err != nil {
+				return err
+			}
+		}
+		return audit.Record(ctx, tx, now, audit.Entry{Action: "activity.delete", EntityType: "internal_activities", EntityID: id, ActorUserID: u.ID,
+			Before: map[string]any{"activity_no": a.No, "title": a.Title, "status": a.Status, "activity_date": a.Date.Format("2006-01-02"),
+				"attachments": len(keys)}})
+	})
+	if err != nil {
+		return err
+	}
+	for _, k := range keys {
+		s.store.Remove(k)
+	}
+	return nil
 }
 
 // NewService membuat Service.
@@ -184,9 +253,10 @@ func (s *Service) Get(ctx context.Context, id int64) (Activity, error) {
 	return a, err
 }
 
-// CanView: koordinator & Kepala Instalasi melihat semua; petugas hanya kegiatan yang ia ikuti/buat.
+// CanView: Kepala Instalasi (activity.view_all) melihat semua; pengguna lain (petugas,
+// koordinator) hanya kegiatan yang ia buat atau ikuti.
 func CanView(a Activity, u *rbac.User) bool {
-	if u.Has(rbac.PermActivityAll) || u.Has(rbac.PermActivityView) {
+	if u.Has(rbac.PermActivityView) {
 		return true
 	}
 	if a.CreatedBy == u.ID {
@@ -200,9 +270,14 @@ func CanView(a Activity, u *rbac.User) bool {
 	return false
 }
 
-// CanEdit: koordinator, pembuat, atau pelaksana utama.
+// CanEdit: pembuat, pelaksana utama, atau Kepala Instalasi (mengelola dan melihat semua).
 func CanEdit(a Activity, u *rbac.User) bool {
-	return u.Has(rbac.PermActivityAll) || a.CreatedBy == u.ID || (a.LeadID.Valid && a.LeadID.Int64 == u.ID)
+	return (u.Has(rbac.PermActivityAll) && u.Has(rbac.PermActivityView)) || a.CreatedBy == u.ID || (a.LeadID.Valid && a.LeadID.Int64 == u.ID)
+}
+
+// CanDelete: hanya pembuat kegiatan.
+func CanDelete(a Activity, u *rbac.User) bool {
+	return u != nil && a.CreatedBy == u.ID
 }
 
 func exists(ctx context.Context, tx *sql.Tx, q string, args ...any) (bool, error) {

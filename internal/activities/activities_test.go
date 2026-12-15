@@ -2,7 +2,9 @@ package activities_test
 
 import (
 	"context"
+	"database/sql"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,7 +22,9 @@ func getAll(m map[string][]string) func(string) []string {
 type fx struct {
 	svc                *activities.Service
 	tech, other, coord *rbac.User
+	head               *rbac.User
 	typeID, itID       string
+	db                 *sql.DB
 }
 
 func setup(t *testing.T) (fx, func(q string, args ...any) int) {
@@ -30,6 +34,8 @@ func setup(t *testing.T) (fx, func(q string, args ...any) int) {
 	f.tech = &rbac.User{ID: testutil.CreateUser(t, db, "tek1", "TECHNICIAN", "password-tek1", false), RoleCode: rbac.RoleTechnician}
 	f.other = &rbac.User{ID: testutil.CreateUser(t, db, "tek2", "TECHNICIAN", "password-tek2", false), RoleCode: rbac.RoleTechnician}
 	f.coord = &rbac.User{ID: testutil.CreateUser(t, db, "koor", "COORDINATOR", "password-koor", false), RoleCode: rbac.RoleCoordinator}
+	f.head = &rbac.User{ID: testutil.CreateUser(t, db, "kepala", "HEAD", "password-kepala", false), RoleCode: rbac.RoleHead}
+	f.db = db
 	var tid, it int64
 	_ = db.QueryRow(`SELECT id, it_category_id FROM activity_types WHERE name = 'Pengecekan server'`).Scan(&tid, &it)
 	f.typeID, f.itID = strconv.FormatInt(tid, 10), strconv.FormatInt(it, 10)
@@ -117,14 +123,16 @@ func TestActivityAccess(t *testing.T) {
 	ctx := context.Background()
 	id, _, _, _ := f.svc.Create(ctx, f.tech, testutil.Form(f.form(nil)), getAll(nil))
 	a, _ := f.svc.Get(ctx, id)
-	if !activities.CanView(a, f.tech) || !activities.CanView(a, f.coord) || activities.CanView(a, f.other) {
-		t.Fatal("hak lihat: pembuat & koordinator boleh, petugas lain tidak")
+	if !activities.CanView(a, f.tech) || !activities.CanView(a, f.head) || activities.CanView(a, f.other) || activities.CanView(a, f.coord) {
+		t.Fatal("hak lihat: pembuat & Kepala Instalasi boleh; petugas lain dan koordinator tidak")
 	}
-	if _, _, err := f.svc.Update(ctx, f.other, id, testutil.Form(f.form(nil)), getAll(nil)); err != activities.ErrForbidden {
-		t.Fatalf("petugas lain tidak boleh mengubah, dapat %v", err)
+	for _, u := range []*rbac.User{f.other, f.coord} {
+		if _, _, err := f.svc.Update(ctx, u, id, testutil.Form(f.form(nil)), getAll(nil)); err != activities.ErrForbidden {
+			t.Fatalf("%s tidak boleh mengubah kegiatan orang lain, dapat %v", u.RoleCode, err)
+		}
 	}
-	// Koordinator boleh mengubah dan mengganti pelaksana.
-	_, errs, err := f.svc.Update(ctx, f.coord, id, testutil.Form(f.form(map[string]string{
+	// Kepala Instalasi boleh mengubah dan mengganti pelaksana.
+	_, errs, err := f.svc.Update(ctx, f.head, id, testutil.Form(f.form(map[string]string{
 		"lead_id": strconv.FormatInt(f.other.ID, 10), "result": "Disk 62%",
 	})), getAll(nil))
 	if err != nil || errs != nil {
@@ -132,7 +140,7 @@ func TestActivityAccess(t *testing.T) {
 	}
 	a, _ = f.svc.Get(ctx, id)
 	if a.LeadID.Int64 != f.other.ID || a.Result.String != "Disk 62%" {
-		t.Fatalf("perubahan koordinator: %+v", a)
+		t.Fatalf("perubahan Kepala Instalasi: %+v", a)
 	}
 
 	mine, total, _ := f.svc.List(ctx, activities.Filter{MemberID: f.other.ID})
@@ -145,5 +153,50 @@ func TestActivityAccess(t *testing.T) {
 	}
 	if n, _ := f.svc.MonthCount(ctx, f.other.ID); n != 1 {
 		t.Fatalf("jumlah kegiatan selesai bulan ini: %d", n)
+	}
+}
+
+func TestDeleteActivityOnlyByCreator(t *testing.T) {
+	f, count := setup(t)
+	ctx := context.Background()
+	id, _, errs, err := f.svc.Create(ctx, f.tech, testutil.Form(f.form(nil)),
+		getAll(map[string][]string{"support_ids": {strconv.FormatInt(f.other.ID, 10)}}))
+	if err != nil || id == 0 {
+		t.Fatalf("%v %v", errs, err)
+	}
+	pdf, err := attachments.Process(strings.NewReader("%PDF-1.4\n%%EOF\n"), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.AddPhotos(ctx, f.tech, id, []activities.Upload{{Processed: pdf, Name: "bukti.pdf"}}); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := f.svc.Get(ctx, id)
+	if !activities.CanDelete(a, f.tech) || activities.CanDelete(a, f.other) || activities.CanDelete(a, f.head) {
+		t.Fatal("hanya pembuat yang boleh menghapus (bukan pendukung, bukan Kepala)")
+	}
+	for _, u := range []*rbac.User{f.other, f.coord, f.head} {
+		if err := f.svc.Delete(ctx, u, id); err != activities.ErrForbidden {
+			t.Fatalf("%s tidak boleh menghapus, dapat %v", u.RoleCode, err)
+		}
+	}
+	var key string
+	if err := f.db.QueryRow(`SELECT storage_key FROM attachments WHERE activity_id = ?`, id).Scan(&key); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Delete(ctx, f.tech, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Get(ctx, id); err != activities.ErrNotFound {
+		t.Fatalf("kegiatan harus terhapus, dapat %v", err)
+	}
+	if count(`SELECT COUNT(*) FROM activity_members WHERE activity_id = ?`, id) != 0 || count(`SELECT COUNT(*) FROM attachments WHERE activity_id = ?`, id) != 0 {
+		t.Fatal("anggota & lampiran ikut terhapus")
+	}
+	if count(`SELECT COUNT(*) FROM audit_logs WHERE action = 'activity.delete' AND entity_id = ?`, id) != 1 {
+		t.Fatal("penghapusan tercatat di audit")
+	}
+	if _, err := f.svc.Store().Open(key); err == nil {
+		t.Fatal("file lampiran ikut dihapus")
 	}
 }

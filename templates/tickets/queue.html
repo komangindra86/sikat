@@ -15,8 +15,18 @@
   {{template "queue-tab" (dict "Href" "/app/tickets?mode=active" "Label" "Semua aktif" "On" (eq $d.Mode "active"))}}
 </nav>
 
+{{if eq $d.Mode "mine"}}
+<div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Tahap tiket saya">
+  {{template "stage-chip" (dict "Href" "/app/tickets?mode=mine" "Label" "Semua" "N" $d.Mine.All "On" (eq $d.Filter.Stage ""))}}
+  {{template "stage-chip" (dict "Href" "/app/tickets?mode=mine&tahap=aktif" "Label" "Belum selesai" "N" $d.Mine.Active "On" (eq $d.Filter.Stage "aktif"))}}
+  {{template "stage-chip" (dict "Href" "/app/tickets?mode=mine&tahap=selesai" "Label" "Sudah selesai" "N" $d.Mine.Done "On" (eq $d.Filter.Stage "selesai"))}}
+</div>
+<p class="mt-2 text-xs text-muted-foreground">Semua tiket yang Anda ambil. Yang masih ditangani tampil lebih dulu, lalu yang sudah selesai (terbaru di atas).</p>
+{{end}}
+
 <form method="get" class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
   {{if ne $d.Mode "available"}}<input type="hidden" name="mode" value="{{$d.Mode}}">{{end}}
+  {{with $d.Filter.Stage}}<input type="hidden" name="tahap" value="{{.}}">{{end}}
   <select class="input sm:max-w-[11rem]" name="priority" aria-label="Prioritas">
     <option value="">Semua prioritas</option>
     {{range labels "priority"}}<option value="{{.Value}}" {{if eq .Value $d.Filter.Priority}}selected{{end}}>{{.Label}}</option>{{end}}
@@ -42,7 +52,7 @@
     {{end}}
     </div>
     {{else}}
-      {{if eq $d.Mode "available"}}{{template "empty" "Antrean kosong. Tidak ada tiket baru yang menunggu."}}{{else if eq $d.Mode "mine"}}{{template "empty" "Anda tidak sedang menangani tiket."}}{{else}}{{template "empty" "Tidak ada tiket aktif."}}{{end}}
+      {{if eq $d.Mode "available"}}{{template "empty" "Antrean kosong. Tidak ada tiket baru yang menunggu."}}{{else if eq $d.Mode "mine"}}{{if eq $d.Filter.Stage "aktif"}}{{template "empty" "Tidak ada tiket yang sedang Anda tangani."}}{{else if eq $d.Filter.Stage "selesai"}}{{template "empty" "Belum ada tiket yang Anda selesaikan."}}{{else}}{{template "empty" "Belum ada tiket yang Anda ambil."}}{{end}}{{else}}{{template "empty" "Tidak ada tiket aktif."}}{{end}}
     {{end}}
     {{template "pagination" $d.Pager}}
   </div>
@@ -80,6 +90,8 @@
       <div class="mt-1.5 font-bold text-foreground group-hover:text-aksen">{{$t.CategoryName}} <span class="font-normal text-muted-foreground">· {{$t.Location}}{{if $t.AssetCode.Valid}} · {{$t.AssetCode.String}}{{end}}</span></div>
       <p class="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{{truncate 160 $t.Description}}</p>
       <div class="mt-1.5 text-xs text-muted-foreground"><span title="Masuk {{wita $t.CreatedAt}}">{{since $t.CreatedAt}} lalu</span> · {{$t.ITCategoryName}}{{if $t.AssigneeName.Valid}} · Ditangani {{$t.AssigneeName.String}}{{end}}</div>
+      {{if and (eq $t.Status "CLOSED") $t.ClosedAt.Valid}}<div class="mt-1 text-xs font-bold text-ok">Selesai & ditutup {{wita $t.ClosedAt}}</div>
+      {{else if and (eq $t.Status "RESOLVED") $t.ResolvedAt.Valid}}<div class="mt-1 text-xs font-bold text-ok">Diselesaikan {{wita $t.ResolvedAt}} · menunggu konfirmasi pelapor</div>{{end}}
     </a>
     {{if not .Result}}{{if and .CanClaim (eq $t.Status "NEW")}}
     <form method="post" action="/app/tickets/{{$t.ID}}/claim" class="sm:shrink-0"
@@ -98,5 +110,7 @@
   {{end}}
 </article>
 {{end}}
+
+{{define "stage-chip"}}<a href="{{.Href}}" class="btn btn-sm {{if .On}}btn-primary{{else}}btn-secondary{{end}}" {{if .On}}aria-current="page"{{end}}>{{.Label}} <span class="tabular-nums">({{.N}})</span></a>{{end}}
 
 {{define "queue-tab"}}<a href="{{.Href}}" class="relative flex h-12 flex-none items-center whitespace-nowrap px-0.5 text-sm no-underline after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary {{if .On}}font-bold text-foreground{{else}}text-muted-foreground after:opacity-0 hover:text-foreground{{end}}" {{if .On}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}

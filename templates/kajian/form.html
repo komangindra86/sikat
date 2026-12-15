@@ -54,6 +54,12 @@
       </div>
     </div>
     <div>
+      <label class="label" for="link">Tautan (opsional)</label>
+      <input class="input {{if $p.Err "link"}}input-error{{end}}" id="link" name="link" type="url" inputmode="url" maxlength="500" placeholder="https://…" value="{{index $d.Form "link"}}">
+      <p class="help">Mis. e-katalog, Google Drive, atau dokumen pendukung daring.</p>
+      {{with $p.Err "link"}}<p class="error-text">{{.}}</p>{{end}}
+    </div>
+    <div>
       <label class="label" for="document">Dokumen kajian <span class="text-bad" aria-hidden="true">*</span></label>
       <input class="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-tema file:px-4 file:font-bold file:text-aksen" id="document" name="document" type="file" accept="{{$d.Accept}}" required>
       <p class="help">PDF, Word, atau Excel, maksimal {{$d.MaxMB}} MB.</p>

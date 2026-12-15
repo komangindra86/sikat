@@ -2,7 +2,7 @@
 {{define "content"}}
 {{$d := .Data}}{{$k := $d.P}}
 <nav class="mb-2 text-sm text-muted-foreground"><a href="/app/kajian" class="hover:underline">Kajian kebutuhan</a> › {{$k.No}}</nav>
-{{if .Errors}}<div class="flash flash-error mb-4" role="alert">{{if .Err "department_id"}}Unit belum tersimpan.{{else}}Catatan belum tersimpan.{{end}} <a class="font-bold underline" href="{{if .Err "department_id"}}#unit{{else if .Err "item"}}#item-name{{else}}#catat{{end}}">Periksa isian yang ditandai</a>.</div>{{end}}
+{{if .Errors}}<div class="flash flash-error mb-4" role="alert">{{if .Err "department_id"}}Unit belum tersimpan.{{else if .Err "link"}}Tautan belum tersimpan.{{else}}Catatan belum tersimpan.{{end}} <a class="font-bold underline" href="{{if .Err "department_id"}}#unit{{else if .Err "link"}}#tautan{{else if .Err "item"}}#item-name{{else}}#catat{{end}}">Periksa isian yang ditandai</a>.</div>{{end}}
 <div class="min-w-0">
   <div class="text-sm font-bold text-muted-foreground">{{$k.No}} · {{label "proposal_kind" $k.Kind}}</div>
   <h1 class="page-title">{{$k.Title}}</h1>
@@ -22,6 +22,26 @@
         <div class="min-w-0"><div class="break-all font-bold">{{$k.FileName}}</div><div class="text-xs text-muted-foreground">{{$k.SizeText}}</div></div>
       </div>
       <a href="/app/kajian/{{$k.ID}}/dokumen" class="btn btn-secondary shrink-0" download>Unduh dokumen</a>
+    </div>
+    <div id="tautan" class="mt-3 rounded-lg border p-3 text-sm">
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="icon size-5 shrink-0 text-aksen">{{template "icon" "link"}}</span>
+        {{if $k.Link.Valid}}<a class="min-w-0 break-all font-bold text-aksen hover:underline" href="{{$k.Link.String}}" target="_blank" rel="noopener noreferrer">{{$k.Link.String}}</a>
+        {{else}}<span class="text-muted-foreground">Belum ada tautan.</span>{{end}}
+      </div>
+      <details class="mt-2" {{if index $d.Form "link_open"}}open{{end}}>
+        <summary class="cursor-pointer text-xs font-bold text-aksen">{{if $k.Link.Valid}}Ubah tautan{{else}}Tambah tautan{{end}}</summary>
+        <form method="post" action="/app/kajian/{{$k.ID}}/link" class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start" novalidate>
+          {{template "csrf" $.CSRFToken}}
+          <div class="min-w-0 flex-1">
+            <input class="input {{if $.Err "link"}}input-error{{end}}" id="kajian-link" name="link" type="url" inputmode="url" maxlength="500"
+                   placeholder="https://…" aria-label="Tautan kajian" value="{{if index $d.Form "link_open"}}{{index $d.Form "link"}}{{else}}{{$k.Link.String}}{{end}}" {{if $.Err "link"}}autofocus{{end}}>
+            <p class="help">Mis. e-katalog, Google Drive, atau dokumen pendukung daring. Kosongkan untuk menghapus.</p>
+            {{with $.Err "link"}}<p class="error-text">{{.}}</p>{{end}}
+          </div>
+          <button type="submit" class="btn btn-secondary shrink-0" data-busy-text="Menyimpan…">Simpan</button>
+        </form>
+      </details>
     </div>
   </section>
 

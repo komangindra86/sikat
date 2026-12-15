@@ -12,7 +12,19 @@
       <span class="badge badge-lanjut">Kegiatan internal</span>
     </div>
   </div>
-  {{if and .Data.CanEdit (.User.Can "activity.create")}}<a href="/app/activities/{{$a.ID}}/edit" class="btn btn-secondary">Ubah</a>{{end}}
+  {{if or (and .Data.CanEdit (.User.Can "activity.create")) .Data.CanDelete}}
+  <div class="flex flex-wrap gap-2">
+    {{if and .Data.CanEdit (.User.Can "activity.create")}}<a href="/app/activities/{{$a.ID}}/edit" class="btn btn-secondary">Ubah</a>{{end}}
+    {{if and .Data.CanDelete .Data.InHistory}}
+    <span class="btn btn-secondary cursor-not-allowed opacity-60" aria-disabled="true" title="Sudah tercatat di riwayat perangkat; ubah statusnya menjadi Dibatalkan.">Hapus</span>
+    {{else if .Data.CanDelete}}
+    <form method="post" action="/app/activities/{{$a.ID}}/delete" data-confirm="Hapus kegiatan {{$a.No}}? Kegiatan, anggota, dan lampirannya dihapus permanen dan tidak dapat dikembalikan.">
+      {{template "csrf" .CSRFToken}}
+      <button type="submit" class="btn btn-danger" data-busy-text="Menghapus…">Hapus</button>
+    </form>
+    {{end}}
+  </div>
+  {{end}}
 </div>
 
 <div class="mt-4 grid gap-4 lg:grid-cols-[1fr_20rem]">

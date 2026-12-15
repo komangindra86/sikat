@@ -5,6 +5,23 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 ## Belum dirilis
 
 ### Ditambahkan
+- **Tiket saya memuat semua tiket yang diambil**: yang masih ditangani maupun yang sudah selesai. Pilihan **Semua**, **Belum selesai**, dan **Sudah selesai** menampilkan jumlahnya masing-masing.
+  - Tiket yang masih ditangani tampil lebih dulu, lalu tiket yang sudah selesai (terbaru di atas).
+  - Tiket selesai diberi keterangan **Diselesaikan … · menunggu konfirmasi pelapor** atau **Selesai & ditutup …**.
+  - Angka "Tiket saya" di beranda membuka tiket yang belum selesai.
+- **Koreksi lokasi tiket**: bila pelapor salah memilih unit atau ruangan, petugas memperbaikinya di detail tiket (kartu **Lokasi** › **Koreksi lokasi**).
+  - Yang boleh: penanggung jawab tiket, anggota pendukung, koordinator bidangnya, dan Kepala Instalasi.
+  - Alasan wajib diisi. Perubahan tercatat di histori ("Lokasi dikoreksi", unit lama → unit baru).
+  - Status layanan kritis mengikuti lokasi baru. SLA tiket aktif dihitung ulang.
+  - Prioritas tidak berubah otomatis; ubah lewat **Ubah prioritas** bila perlu.
+  - Tiket yang dibatalkan tidak bisa dikoreksi. Tiket yang sudah ditutup hanya bisa dikoreksi oleh koordinator atau Kepala.
+- **Hapus kegiatan**: pembuat kegiatan dapat menghapus kegiatannya (tombol **Hapus** di detail kegiatan, dengan konfirmasi).
+  - Anggota dan lampirannya ikut terhapus. Penghapusan tercatat di jejak audit.
+  - Kegiatan yang sudah tercatat di riwayat perangkat (kegiatan selesai yang terkait perangkat) tidak dapat dihapus, karena riwayat perangkat tidak boleh dihapus. Ubah statusnya menjadi **Dibatalkan**; entri riwayatnya ikut dibatalkan.
+- **Tautan kajian** (migrasi `00028_kajian_link`): kajian dapat menyertakan satu tautan, mis. e-katalog, Google Drive, atau dokumen pendukung daring.
+  - Tautan diisi saat input kajian, atau ditambah, diubah, dan dihapus di detail kajian. Setiap perubahan tercatat di jejak audit.
+  - Tautan bersifat opsional dan harus berupa alamat http/https; `https://` ditambahkan otomatis bila tidak ditulis.
+  - Dokumen kajian tetap wajib diunggah.
 - **Lampiran PDF** (migrasi `00027_lampiran_pdf`): selain foto, form lapor pelapor, Catat tiket, unggahan di detail tiket, dan lampiran kegiatan kini menerima **PDF** (mis. nota dinas, berita acara, penawaran harga).
   - PDF diperiksa dari isi file (bukan ekstensi) dan disimpan apa adanya dengan batas ukuran unggah yang sama; foto tetap dikompres dan dibersihkan metadatanya.
   - PDF tampil sebagai kartu dokumen dengan nama filenya dan dibuka di tab baru. Lampiran kegiatan kini juga menyimpan nama file aslinya.
@@ -30,6 +47,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
   - Admin IT tetap ada untuk pengelolaan sistem. Minimal harus tersisa satu Admin IT atau Kepala Instalasi aktif.
 
 ### Diubah
+- **Kegiatan hanya terlihat oleh orang yang terlibat**: petugas dan koordinator hanya melihat kegiatan yang mereka buat atau ikuti, termasuk di daftar kegiatan, detail, dan beranda. Hanya Kepala Instalasi yang melihat dan dapat mengubah kegiatan semua petugas.
+- **Laporan menampilkan data terbaru di atas**: berlaku untuk laporan rinci tiket dan kegiatan, laporan koordinator, riwayat tiket, maintenance, koreksi jenis, dan kajian, termasuk ekspor Excel/PDF. Rekap per periode tetap berurutan menurut waktu agar grafiknya terbaca dari kiri ke kanan.
 - **Daftar kegiatan menampilkan semua kegiatan** (terbaru lebih dulu), tidak lagi hanya bulan berjalan. Filter bulan, jenis, bidang, status, petugas, dan pencarian baru dipakai setelah menekan **Terapkan**; **Reset** kembali ke semua kegiatan.
 - **Alur kajian kebutuhan direvisi** (migrasi `00025_kepala_instalasi`): kajian hanya diinput oleh Kepala Instalasi IT dan langsung tersimpan sebagai arsip.
   - Unit meminta perangkat/sistem baru lewat form lapor seperti biasa (**Permintaan perangkat baru**, **Usulan sistem atau fitur baru**); permintaan masuk sebagai tiket berprioritas Rendah dan Kepala Instalasi diberi tahu.

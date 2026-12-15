@@ -21,7 +21,7 @@ type repository struct{}
 
 const selectTicket = `
 	SELECT t.id, t.ticket_no, t.channel, t.status, t.priority, t.priority_source, pr.name,
-	       t.department_id, d.name, r.name, r.location_note, t.asset_id, a.asset_code, a.name,
+	       t.department_id, d.name, t.room_id, r.name, r.location_note, t.asset_id, a.asset_code, a.name,
 	       t.reporter_name, t.reporter_phone, rd.name, tc.name, ic.name,
 	       t.ticket_category_id, t.it_category_id, ic.is_triage, rtc.name, t.description,
 	       t.impact_level, t.affected_scope, t.replacement_available, t.critical_service, t.incident_started_at,
@@ -46,7 +46,7 @@ const selectTicket = `
 func scanTicket(sc interface{ Scan(...any) error }) (Ticket, error) {
 	var t Ticket
 	err := sc.Scan(&t.ID, &t.TicketNo, &t.Channel, &t.Status, &t.Priority, &t.PrioritySource, &t.PriorityRuleName,
-		&t.DepartmentID, &t.DepartmentName, &t.RoomName, &t.RoomLocation, &t.AssetID, &t.AssetCode, &t.AssetName,
+		&t.DepartmentID, &t.DepartmentName, &t.RoomID, &t.RoomName, &t.RoomLocation, &t.AssetID, &t.AssetCode, &t.AssetName,
 		&t.ReporterName, &t.ReporterPhone, &t.ReporterDeptName, &t.CategoryName, &t.ITCategoryName,
 		&t.TicketCategoryID, &t.ITCategoryID, &t.IsTriage, &t.ReportedCategoryName, &t.Description,
 		&t.Impact, &t.Scope, &t.Replacement, &t.CriticalService, &t.IncidentStartedAt,
@@ -309,8 +309,15 @@ func (repository) queue(ctx context.Context, db database.DBTX, f QueueFilter) ([
 	var args []any
 	switch f.Mode {
 	case "mine":
-		where = append(where, "t.assignee_id = ?", "t.status IN ('CLAIMED','IN_PROGRESS','PENDING')")
+		// Semua tiket yang diambil pengguna (sedang ditangani maupun sudah selesai).
+		where = append(where, "t.assignee_id = ?")
 		args = append(args, f.UserID)
+		switch f.Stage {
+		case StageActive:
+			where = append(where, "t.status IN ('CLAIMED','IN_PROGRESS','PENDING')")
+		case StageDone:
+			where = append(where, "t.status IN ('RESOLVED','CLOSED','CANCELLED')")
+		}
 	case "active":
 		where = append(where, "t.status IN ('NEW','CLAIMED','IN_PROGRESS','PENDING')")
 	default:
@@ -342,8 +349,14 @@ func (repository) queue(ctx context.Context, db database.DBTX, f QueueFilter) ([
 	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM tickets t"+w, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := db.QueryContext(ctx, selectTicket+w+
-		" ORDER BY FIELD(t.priority,'CRITICAL','HIGH','MEDIUM','LOW'), t.created_at, t.id LIMIT ? OFFSET ?",
+	order := " ORDER BY FIELD(t.priority,'CRITICAL','HIGH','MEDIUM','LOW'), t.created_at, t.id"
+	if f.Mode == "mine" {
+		// Yang masih ditangani lebih dulu (prioritas, lalu terlama); sesudahnya yang selesai, terbaru di atas.
+		const active = "t.status IN ('CLAIMED','IN_PROGRESS','PENDING')"
+		order = " ORDER BY " + active + " DESC, IF(" + active + ", FIELD(t.priority,'CRITICAL','HIGH','MEDIUM','LOW'), 0)," +
+			" IF(" + active + ", t.created_at, NULL), COALESCE(t.closed_at, t.resolved_at, t.cancelled_at, t.created_at) DESC, t.id DESC"
+	}
+	rows, err := db.QueryContext(ctx, selectTicket+w+order+" LIMIT ? OFFSET ?",
 		append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err
@@ -358,6 +371,14 @@ func (repository) queue(ctx context.Context, db database.DBTX, f QueueFilter) ([
 		out = append(out, t)
 	}
 	return out, total, rows.Err()
+}
+
+func (repository) mineCounts(ctx context.Context, db database.DBTX, userID int64) (MineCounts, error) {
+	var m MineCounts
+	err := db.QueryRowContext(ctx, `
+		SELECT COALESCE(SUM(status IN ('CLAIMED','IN_PROGRESS','PENDING')), 0), COALESCE(SUM(status IN ('RESOLVED','CLOSED','CANCELLED')), 0)
+		  FROM tickets WHERE assignee_id = ?`, userID).Scan(&m.Active, &m.Done)
+	return m, err
 }
 
 func (repository) workload(ctx context.Context, db database.DBTX) ([]Workload, error) {

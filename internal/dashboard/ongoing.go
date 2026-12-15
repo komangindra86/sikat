@@ -55,13 +55,13 @@ type OngoingView struct {
 	Activities    []OngoingActivity
 }
 
-// ongoing mengisi kajian (Kepala Instalasi) dan kegiatan (petugas: miliknya; koordinator &
-// Kepala: semua) yang belum selesai. Nil bila role tidak melihat keduanya.
+// ongoing mengisi kajian (Kepala Instalasi) dan kegiatan (Kepala: semua; lainnya: miliknya)
+// yang belum selesai. Nil bila role tidak melihat keduanya.
 func (h *Handler) ongoing(ctx context.Context, u *rbac.User) (*OngoingView, error) {
 	v := OngoingView{
 		ShowKajian:   u.Has(rbac.PermProposalManage),
 		ShowActivity: u.Has(rbac.PermActivityCreate) || u.Has(rbac.PermActivityView),
-		ActivityAll:  u.Has(rbac.PermActivityAll) || u.Has(rbac.PermActivityView),
+		ActivityAll:  u.Has(rbac.PermActivityView), // Kepala Instalasi; lainnya hanya kegiatan sendiri
 	}
 	if !v.ShowKajian && !v.ShowActivity {
 		return nil, nil

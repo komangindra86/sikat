@@ -327,6 +327,40 @@
       <div class="font-bold">{{$t.Location}}</div>
       {{if $t.RoomLocation.Valid}}<div class="text-muted-foreground">{{$t.RoomLocation.String}}</div>{{end}}
       {{if $t.AssetID.Valid}}<div class="mt-2">Perangkat: <a class="font-bold text-aksen hover:underline" href="/app/assets/{{$t.AssetID.Int64}}">{{$t.AssetName.String}} ({{$t.AssetCode.String}})</a></div>{{end}}
+      {{if $a.Relocate}}{{$open := eq $d.Open "location"}}
+      <details id="koreksi-lokasi" class="mt-3 border-t border-border pt-3" {{if $open}}open{{end}}>
+        <summary class="cursor-pointer font-bold text-aksen">Koreksi lokasi</summary>
+        <p class="mt-2 text-xs text-muted-foreground">Bila pelapor salah memilih unit atau ruangan. Perubahan tercatat di histori.</p>
+        <form method="post" action="/app/tickets/{{$t.ID}}/location" class="mt-2 grid gap-2" novalidate>
+          {{template "csrf" $csrf}}
+          <div>
+            <label class="label" for="loc-department">Unit <span class="text-bad" aria-hidden="true">*</span></label>
+            <select class="input {{if and $open ($p.Err "location_department_id")}}input-error{{end}}" id="loc-department" name="department_id"
+                    hx-get="/app/assets/rooms" hx-target="#loc-room" hx-trigger="change" hx-include="this">
+              <option value="">Pilih unit</option>
+              {{range $d.Departments}}<option value="{{.ID}}" {{if eq .ID $d.LocDept}}selected{{end}}>{{.Label}}</option>{{end}}
+            </select>
+            {{if $open}}{{with $p.Err "location_department_id"}}<p class="error-text">{{.}}</p>{{end}}{{end}}
+          </div>
+          <div>
+            <label class="label" for="loc-room">Ruangan</label>
+            <select class="input {{if and $open ($p.Err "location_room_id")}}input-error{{end}}" id="loc-room" name="room_id">
+              <option value="">Tidak ada</option>
+              {{range $d.Rooms}}<option value="{{.ID}}" {{if eq .ID $d.LocRoom}}selected{{end}}>{{.Label}}</option>{{end}}
+            </select>
+            {{if $open}}{{with $p.Err "location_room_id"}}<p class="error-text">{{.}}</p>{{end}}{{end}}
+          </div>
+          <div>
+            <label class="label" for="loc-reason">Alasan <span class="text-bad" aria-hidden="true">*</span></label>
+            <input class="input {{if and $open ($p.Err "location_reason")}}input-error{{end}}" id="loc-reason" name="location_reason" maxlength="255"
+                   placeholder="mis. pelapor memilih unit asal, gangguan di Poli Anak" value="{{if $open}}{{index $d.Form "location_reason"}}{{end}}">
+            {{if $open}}{{with $p.Err "location_reason"}}<p class="error-text">{{.}}</p>{{end}}{{end}}
+          </div>
+          {{if $t.AssetID.Valid}}<p class="text-xs text-muted-foreground">Perangkat tetap terkait ke tiket ini; lokasi perangkat di inventaris tidak berubah.</p>{{end}}
+          <div><button type="submit" class="btn btn-secondary" data-busy-text="Menyimpan…">Simpan lokasi</button></div>
+        </form>
+      </details>
+      {{end}}
     </section>
     <section class="card card-body text-sm">
       <h2 class="mb-2 section-title">Pelapor</h2>

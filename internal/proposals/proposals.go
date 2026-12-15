@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -46,6 +47,7 @@ type Proposal struct {
 	DepartmentID   sql.NullInt64
 	DepartmentName sql.NullString
 	RequesterName  sql.NullString
+	Link           sql.NullString // tautan pendukung (opsional, http/https)
 	TicketID       sql.NullInt64
 	TicketNo       sql.NullString
 	FileKey        string
@@ -78,14 +80,15 @@ type Draft struct {
 	Summary       string
 	DepartmentID  int64 // unit pengusul (opsional)
 	RequesterName string
-	TicketID      int64 // tiket permintaan asal (opsional)
+	Link          string // tautan pendukung (opsional)
+	TicketID      int64  // tiket permintaan asal (opsional)
 	Items         []ItemDraft
 }
 
 // ParseDraft membaca isian form kajian. form berisi nilai untuk diisi ulang.
 func ParseDraft(get func(string) string) (Draft, map[string]string, map[string]string) {
 	form := map[string]string{}
-	for _, k := range []string{"kind", "title", "summary", "department_id", "requester_name", "ticket_id"} {
+	for _, k := range []string{"kind", "title", "summary", "department_id", "requester_name", "link", "ticket_id"} {
 		form[k] = strings.TrimSpace(get(k))
 	}
 	errs := map[string]string{}
@@ -104,9 +107,60 @@ func ParseDraft(get func(string) string) (Draft, map[string]string, map[string]s
 	text("title", d.Title, "Isi judul kajian.", 200)
 	text("summary", d.Summary, "Isi ringkasan kebutuhan.", 2000)
 	text("requester_name", d.RequesterName, "", 120)
+	var msg string
+	if d.Link, msg = CleanLink(form["link"]); msg != "" {
+		errs["link"] = msg
+	}
 	d.DepartmentID, _ = strconv.ParseInt(form["department_id"], 10, 64)
 	d.TicketID, _ = strconv.ParseInt(form["ticket_id"], 10, 64)
 	return d, form, errs
+}
+
+// MaxLinkLen adalah panjang maksimal tautan kajian.
+const MaxLinkLen = 500
+
+// CleanLink memeriksa tautan kajian: kosong boleh; selain itu harus alamat http/https
+// lengkap. Mengembalikan tautan yang sudah dirapikan atau pesan kesalahan.
+func CleanLink(raw string) (string, string) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return "", ""
+	}
+	if !strings.Contains(v, "://") {
+		v = "https://" + v
+	}
+	u, err := url.Parse(v)
+	switch {
+	case utf8.RuneCountInString(v) > MaxLinkLen:
+		return "", fmt.Sprintf("Tautan maksimal %d karakter.", MaxLinkLen)
+	case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.ContainsAny(v, " \t\n"):
+		return "", "Isi tautan lengkap, mis. https://drive.google.com/…"
+	}
+	return v, ""
+}
+
+// SetLink mengisi, mengubah, atau menghapus (kosong) tautan kajian. Pesan untuk
+// pengguna dikembalikan bila tautan tidak valid.
+func (s *Service) SetLink(ctx context.Context, u *rbac.User, id int64, raw string) (string, error) {
+	link, msg := CleanLink(raw)
+	if msg != "" {
+		return msg, nil
+	}
+	err := s.inTx(ctx, id, func(tx *sql.Tx, now time.Time) error {
+		var before sql.NullString
+		if err := tx.QueryRowContext(ctx, `SELECT link FROM proposals WHERE id = ?`, id).Scan(&before); err != nil {
+			return err
+		}
+		if before.String == link {
+			return nil
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE proposals SET link = ?, updated_at = ? WHERE id = ?`, nullStr(link), now, id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, now, audit.Entry{Action: "proposal.link_change", EntityType: "proposals", EntityID: id, ActorUserID: u.ID,
+			Before: map[string]any{"link": nullStr(before.String)}, After: map[string]any{"link": nullStr(link)}})
+	})
+	return "", err
 }
 
 // Option adalah pilihan dropdown.
@@ -330,10 +384,10 @@ func (s *Service) Create(ctx context.Context, u *rbac.User, d Draft, f File) (in
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO proposals (kind, title, summary, department_id, ticket_id, requester_name,
+		INSERT INTO proposals (kind, title, summary, department_id, ticket_id, requester_name, link,
 		                       file_key, file_name, file_mime, file_size, file_sha256, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		d.Kind, d.Title, d.Summary, nullInt(d.DepartmentID), nullInt(d.TicketID), nullStr(d.RequesterName),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		d.Kind, d.Title, d.Summary, nullInt(d.DepartmentID), nullInt(d.TicketID), nullStr(d.RequesterName), nullStr(d.Link),
 		key, f.Name, f.Mime, len(f.Data), sum[:], u.ID, now, now)
 	if err != nil {
 		s.store.Remove(key)
@@ -361,7 +415,7 @@ func (s *Service) Create(ctx context.Context, u *rbac.User, d Draft, f File) (in
 }
 
 const selectProposal = `
-	SELECT p.id, p.kind, p.title, p.summary, p.realization, COALESCE(pi.q, 0), COALESCE(pi.r, 0), COALESCE(pi.d, 0), p.department_id, d.name, p.requester_name, p.ticket_id, t.ticket_no,
+	SELECT p.id, p.kind, p.title, p.summary, p.realization, COALESCE(pi.q, 0), COALESCE(pi.r, 0), COALESCE(pi.d, 0), p.department_id, d.name, p.requester_name, p.link, p.ticket_id, t.ticket_no,
 	       p.file_key, p.file_name, p.file_mime, p.file_size, u.full_name, p.created_at
 	  FROM proposals p
 	  LEFT JOIN (SELECT proposal_id, SUM(qty) q, SUM(received_qty) r, SUM(distributed_qty) d
@@ -374,7 +428,7 @@ type scanner interface{ Scan(...any) error }
 
 func scan(r scanner) (Proposal, error) {
 	var p Proposal
-	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.Realization, &p.ItemsQty, &p.ItemsReceived, &p.ItemsDelivered, &p.DepartmentID, &p.DepartmentName, &p.RequesterName, &p.TicketID, &p.TicketNo,
+	err := r.Scan(&p.ID, &p.Kind, &p.Title, &p.Summary, &p.Realization, &p.ItemsQty, &p.ItemsReceived, &p.ItemsDelivered, &p.DepartmentID, &p.DepartmentName, &p.RequesterName, &p.Link, &p.TicketID, &p.TicketNo,
 		&p.FileKey, &p.FileName, &p.FileMime, &p.FileSize, &p.CreatedByName, &p.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound

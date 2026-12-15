@@ -196,6 +196,31 @@ func TestKajianFromRequestTicketOverHTTP(t *testing.T) {
 	if resp, _ := admin.post("/app/kajian/2/unit", url.Values{"csrf_token": {admin.token("/app")}, "department_id": {lab}}); resp.StatusCode != http.StatusForbidden {
 		t.Errorf("Admin IT tidak dapat mengubah unit kajian: %d", resp.StatusCode)
 	}
+
+	// Tautan kajian: opsional, http/https, dapat diubah atau dihapus; perubahan diaudit.
+	link := func(c *client, v string) (*http.Response, string) {
+		return c.post("/app/kajian/2/link", url.Values{"csrf_token": {c.token("/app/kajian/2")}, "link": {v}})
+	}
+	if _, body := head.get("/app/kajian/2"); !strings.Contains(body, "Belum ada tautan") || !strings.Contains(body, `action="/app/kajian/2/link"`) {
+		t.Fatal("kajian tanpa tautan menampilkan form Tambah tautan")
+	}
+	if resp, body := link(head, "javascript:alert(1)"); resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Isi tautan lengkap") {
+		t.Errorf("tautan selain http/https ditolak: %d", resp.StatusCode)
+	}
+	resp, body = link(head, "drive.google.com/file/d/abc")
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, "Tautan kajian disimpan") ||
+		!strings.Contains(body, `href="https://drive.google.com/file/d/abc" target="_blank" rel="noopener noreferrer"`) {
+		t.Fatalf("tautan tersimpan (https ditambahkan otomatis) dan tampil sebagai link: %d", resp.StatusCode)
+	}
+	if resp, body := link(head, ""); resp.StatusCode != http.StatusOK || !strings.Contains(body, "Belum ada tautan") {
+		t.Errorf("tautan dapat dihapus: %d", resp.StatusCode)
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM audit_logs WHERE action = 'proposal.link_change' AND entity_id = 2`) != 2 {
+		t.Error("perubahan tautan tercatat di jejak audit")
+	}
+	if resp, _ := admin.post("/app/kajian/2/link", url.Values{"csrf_token": {admin.token("/app")}, "link": {"https://x.test"}}); resp.StatusCode != http.StatusForbidden {
+		t.Errorf("Admin IT tidak dapat mengubah tautan kajian: %d", resp.StatusCode)
+	}
 }
 
 // Kepala Instalasi membuka semua fitur: memantau dan mengerjakan tiket, mencatat kegiatan, dan mengelola sistem.

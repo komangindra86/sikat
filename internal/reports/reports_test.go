@@ -241,12 +241,20 @@ func TestReportCalculations(t *testing.T) {
 	if len(co.Rows) != 3 {
 		t.Fatalf("laporan koordinator: 2 tiket + 1 kegiatan, dapat %d", len(co.Rows))
 	}
+	// Terbaru di atas.
+	for i := 1; i < len(co.Rows); i++ {
+		prev, _ := time.Parse("02/01/2006", co.Rows[i-1][1].Text)
+		cur, _ := time.Parse("02/01/2006", co.Rows[i][1].Text)
+		if cur.After(prev) {
+			t.Fatalf("laporan koordinator harus terbaru di atas: %s lalu %s", co.Rows[i-1][1].Text, co.Rows[i][1].Text)
+		}
+	}
 	var resolvedRow, actRow []reports.Cell
 	for _, r := range co.Rows {
 		if strings.Contains(r[4].Text, "Backup server SIMRS") {
 			actRow = r
 		}
-		if r[7].Text == "Selesai" {
+		if r[7].Text == "Selesai" && r[4].Link != "" && strings.HasPrefix(r[4].Link, "/app/tickets/") {
 			resolvedRow = r
 		}
 	}

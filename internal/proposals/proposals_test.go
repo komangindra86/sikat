@@ -254,3 +254,22 @@ func TestRealizationFlow(t *testing.T) {
 		t.Error("tanggal di masa depan ditolak")
 	}
 }
+
+func TestCleanLink(t *testing.T) {
+	ok := map[string]string{
+		"":                                    "",
+		"  https://e-katalog.lkpp.go.id/p/1 ": "https://e-katalog.lkpp.go.id/p/1",
+		"http://intranet.rs/kajian":           "http://intranet.rs/kajian",
+		"drive.google.com/file/d/abc":         "https://drive.google.com/file/d/abc",
+	}
+	for in, want := range ok {
+		if got, msg := proposals.CleanLink(in); got != want || msg != "" {
+			t.Errorf("CleanLink(%q) = %q %q, mau %q", in, got, msg, want)
+		}
+	}
+	for _, in := range []string{"javascript:alert(1)", "ftp://x.test/a", "https://", "https://a b.test", "https://x.test/" + strings.Repeat("a", 500)} {
+		if _, msg := proposals.CleanLink(in); msg == "" {
+			t.Errorf("CleanLink(%q) harus ditolak", in)
+		}
+	}
+}

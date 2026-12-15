@@ -56,7 +56,7 @@ func runKajian(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  LEFT JOIN departments d ON d.id = p.department_id
 		  LEFT JOIN tickets tk ON tk.id = p.ticket_id
 		  LEFT JOIN proposal_items i ON i.proposal_id = p.id
-		 WHERE `+c.where()+` ORDER BY p.created_at, p.id, i.id LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY p.created_at DESC, p.id DESC, i.id LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}

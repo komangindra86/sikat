@@ -136,7 +136,7 @@ func runCoordinator(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  LEFT JOIN rooms r ON r.id = t.room_id
 		  LEFT JOIN users ua ON ua.id = t.assignee_id
 		  LEFT JOIN pending_reasons pr ON pr.id = t.pending_reason_id
-		 WHERE `+c.where()+` ORDER BY t.created_at LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY t.created_at DESC, t.id DESC LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}
@@ -193,7 +193,7 @@ func runCoordinator(ctx context.Context, s *Service, f Filter) (Table, error) {
 			  JOIN it_categories ic ON ic.id = a.it_category_id
 			  LEFT JOIN departments d ON d.id = a.department_id
 			  LEFT JOIN rooms r ON r.id = a.room_id
-			 WHERE `+ac.where()+` ORDER BY a.activity_date, a.id LIMIT ?`, append(ac.args, MaxRows)...)
+			 WHERE `+ac.where()+` ORDER BY a.activity_date DESC, a.id DESC LIMIT ?`, append(ac.args, MaxRows)...)
 		if err != nil {
 			return t, err
 		}
@@ -229,7 +229,7 @@ func runCoordinator(ctx context.Context, s *Service, f Filter) (Table, error) {
 		t.Notes = append(t.Notes, "Filter prioritas/status hanya berlaku untuk tiket; kegiatan internal tidak ditampilkan.")
 	}
 
-	sort.SliceStable(all, func(i, j int) bool { return all[i].at.Before(all[j].at) })
+	sort.SliceStable(all, func(i, j int) bool { return all[i].at.After(all[j].at) }) // terbaru di atas
 	for i, r := range all {
 		r.cells[0] = intCell(i + 1)
 		t.Rows = append(t.Rows, r.cells)
@@ -513,7 +513,7 @@ func runPending(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  JOIN it_categories ic ON ic.id = t.it_category_id
 		  LEFT JOIN departments d ON d.id = t.department_id
 		  LEFT JOIN users u ON u.id = h.actor_user_id
-		 WHERE `+c.where()+` ORDER BY h.created_at LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY h.created_at DESC, h.id DESC LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}
@@ -839,7 +839,7 @@ func runActivities(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  JOIN activity_types ty ON ty.id = a.activity_type_id
 		  JOIN it_categories ic ON ic.id = a.it_category_id
 		  LEFT JOIN departments d ON d.id = a.department_id
-		 WHERE `+c.where()+` ORDER BY a.activity_date, a.id LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY a.activity_date DESC, a.id DESC LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}
@@ -963,7 +963,7 @@ func runMaintenance(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  LEFT JOIN departments d ON d.id = x.department_id
 		  LEFT JOIN users u ON u.id = h.performed_by_user_id
 		  LEFT JOIN tickets tk ON tk.id = h.ticket_id
-		 WHERE `+c.where()+` ORDER BY h.finished_at LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY h.finished_at DESC, h.id DESC LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}
@@ -1070,7 +1070,7 @@ func runTriage(ctx context.Context, s *Service, f Filter) (Table, error) {
 		  JOIN it_categories ic ON ic.id = t.it_category_id
 		  LEFT JOIN ticket_categories rtc ON rtc.id = t.reported_ticket_category_id
 		  LEFT JOIN departments d ON d.id = t.department_id
-		 WHERE `+c.where()+` ORDER BY t.created_at LIMIT ?`, append(c.args, MaxRows)...)
+		 WHERE `+c.where()+` ORDER BY t.created_at DESC, t.id DESC LIMIT ?`, append(c.args, MaxRows)...)
 	if err != nil {
 		return t, err
 	}
