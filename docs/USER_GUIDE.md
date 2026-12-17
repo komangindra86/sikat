@@ -132,8 +132,8 @@ perangkat, ke riwayat perangkat.
   dan Kepala Instalasi.
 - Anda hanya melihat kegiatan yang Anda buat atau ikuti. Kepala Instalasi melihat
   kegiatan semua petugas.
-- **Hapus kegiatan**: hanya pembuat kegiatan yang dapat menghapusnya, lewat tombol
-  **Hapus** di detail kegiatan. Kegiatan, anggota, dan lampirannya terhapus permanen.
+- **Hapus kegiatan**: pembuat kegiatan dan Kepala Instalasi dapat menghapusnya, lewat
+  tombol **Hapus** di detail kegiatan. Kegiatan, anggota, dan lampirannya terhapus permanen.
   Kegiatan yang sudah tercatat di riwayat perangkat tidak dapat dihapus; ubah
   statusnya menjadi **Dibatalkan**.
 

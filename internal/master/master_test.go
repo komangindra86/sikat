@@ -264,3 +264,54 @@ func TestAutoCodeSkipsExisting(t *testing.T) {
 		t.Fatalf("kode otomatis = %v, harus SPR-0001, SPR-0003, SPR-0004", got)
 	}
 }
+
+// Alasan tunda wajib dipilih saat menunda tiket: alasan aktif terakhir tidak boleh
+// dinonaktifkan atau dihapus.
+func TestLastActivePendingReasonIsKept(t *testing.T) {
+	db := testutil.DB(t)
+	svc := master.NewService(db, clock.NewFake(time.Now()))
+	ctx := context.Background()
+	e, _ := master.EntityBySlug("pending-reasons")
+	var ids []int64
+	rows, err := db.Query(`SELECT id FROM pending_reasons WHERE is_active = TRUE ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id int64
+		_ = rows.Scan(&id)
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if len(ids) < 2 {
+		t.Fatalf("seed alasan tunda: %d", len(ids))
+	}
+	for _, id := range ids[1:] {
+		if err := svc.SetActive(ctx, e, id, false); err != nil {
+			t.Fatalf("menonaktifkan alasan selain yang terakhir boleh: %v", err)
+		}
+	}
+	last := ids[0]
+	if err := svc.SetActive(ctx, e, last, false); err != master.ErrLastActive {
+		t.Fatalf("alasan aktif terakhir tidak boleh dinonaktifkan, dapat %v", err)
+	}
+	if err := svc.Delete(ctx, e, last); err != master.ErrLastActive {
+		t.Fatalf("alasan aktif terakhir tidak boleh dihapus, dapat %v", err)
+	}
+	// Setelah alasan lain aktif lagi, yang tadi boleh dinonaktifkan.
+	if err := svc.SetActive(ctx, e, ids[1], true); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetActive(ctx, e, last, false); err != nil {
+		t.Fatalf("bukan lagi yang terakhir: %v", err)
+	}
+	// Entitas lain tidak terpengaruh: semua unit boleh nonaktif.
+	depts, _ := master.EntityBySlug("departments")
+	id, v, err := svc.Create(ctx, depts, testutil.Form(map[string]string{"name": "Satu-satunya"}))
+	if err != nil || id == 0 {
+		t.Fatalf("%v %v", v.Errors, err)
+	}
+	if err := svc.SetActive(ctx, depts, id, false); err != nil {
+		t.Fatalf("unit boleh dinonaktifkan walau terakhir: %v", err)
+	}
+}

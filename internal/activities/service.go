@@ -55,7 +55,7 @@ func (s *Service) InDeviceHistory(ctx context.Context, id int64) (bool, error) {
 }
 
 // Delete menghapus kegiatan beserta anggota dan lampirannya. Hanya pembuat kegiatan
-// yang boleh menghapus. Kegiatan yang sudah tercatat di riwayat perangkat (append-only)
+// atau Kepala Instalasi yang boleh menghapus. Kegiatan yang sudah tercatat di riwayat perangkat (append-only)
 // ditolak dengan ErrInDeviceHistory. File lampiran dihapus setelah transaksi berhasil.
 func (s *Service) Delete(ctx context.Context, u *rbac.User, id int64) error {
 	a, err := s.Get(ctx, id)
@@ -275,9 +275,9 @@ func CanEdit(a Activity, u *rbac.User) bool {
 	return (u.Has(rbac.PermActivityAll) && u.Has(rbac.PermActivityView)) || a.CreatedBy == u.ID || (a.LeadID.Valid && a.LeadID.Int64 == u.ID)
 }
 
-// CanDelete: hanya pembuat kegiatan.
+// CanDelete: pembuat kegiatan, atau Kepala Instalasi (mengelola dan melihat semua kegiatan).
 func CanDelete(a Activity, u *rbac.User) bool {
-	return u != nil && a.CreatedBy == u.ID
+	return u != nil && (a.CreatedBy == u.ID || (u.Has(rbac.PermActivityAll) && u.Has(rbac.PermActivityView)))
 }
 
 func exists(ctx context.Context, tx *sql.Tx, q string, args ...any) (bool, error) {

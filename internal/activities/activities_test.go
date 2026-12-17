@@ -172,10 +172,10 @@ func TestDeleteActivityOnlyByCreator(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, _ := f.svc.Get(ctx, id)
-	if !activities.CanDelete(a, f.tech) || activities.CanDelete(a, f.other) || activities.CanDelete(a, f.head) {
-		t.Fatal("hanya pembuat yang boleh menghapus (bukan pendukung, bukan Kepala)")
+	if !activities.CanDelete(a, f.tech) || !activities.CanDelete(a, f.head) || activities.CanDelete(a, f.other) || activities.CanDelete(a, f.coord) {
+		t.Fatal("yang boleh menghapus: pembuat dan Kepala Instalasi (bukan pendukung, bukan koordinator)")
 	}
-	for _, u := range []*rbac.User{f.other, f.coord, f.head} {
+	for _, u := range []*rbac.User{f.other, f.coord} {
 		if err := f.svc.Delete(ctx, u, id); err != activities.ErrForbidden {
 			t.Fatalf("%s tidak boleh menghapus, dapat %v", u.RoleCode, err)
 		}
@@ -198,5 +198,23 @@ func TestDeleteActivityOnlyByCreator(t *testing.T) {
 	}
 	if _, err := f.svc.Store().Open(key); err == nil {
 		t.Fatal("file lampiran ikut dihapus")
+	}
+}
+
+func TestHeadDeletesAnyActivity(t *testing.T) {
+	f, count := setup(t)
+	ctx := context.Background()
+	id, _, errs, err := f.svc.Create(ctx, f.tech, testutil.Form(f.form(nil)), getAll(nil))
+	if err != nil || id == 0 {
+		t.Fatalf("%v %v", errs, err)
+	}
+	if err := f.svc.Delete(ctx, f.head, id); err != nil {
+		t.Fatalf("Kepala Instalasi boleh menghapus kegiatan petugas: %v", err)
+	}
+	if count(`SELECT COUNT(*) FROM internal_activities WHERE id = ?`, id) != 0 {
+		t.Fatal("kegiatan terhapus")
+	}
+	if count(`SELECT COUNT(*) FROM audit_logs WHERE action = 'activity.delete' AND entity_id = ? AND actor_user_id = ?`, id, f.head.ID) != 1 {
+		t.Fatal("penghapusan oleh Kepala tercatat di audit atas namanya")
 	}
 }

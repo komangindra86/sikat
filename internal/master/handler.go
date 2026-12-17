@@ -322,6 +322,10 @@ func (h *Handler) toggleActive(w http.ResponseWriter, r *http.Request) {
 		h.Renderer.Error(w, r, http.StatusNotFound, "")
 		return
 	}
+	if errors.Is(err, ErrLastActive) {
+		h.Renderer.Redirect(w, r, backTo(r, "/app/master/"+e.Slug), "error", err.Error())
+		return
+	}
 	if err != nil {
 		h.Renderer.ServerError(w, r, err)
 		return
@@ -347,7 +351,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		h.Renderer.Error(w, r, http.StatusNotFound, "")
-	case errors.Is(err, ErrInUse):
+	case errors.Is(err, ErrInUse), errors.Is(err, ErrLastActive):
 		h.Renderer.Redirect(w, r, "/app/master/"+e.Slug, "error", err.Error())
 	case err != nil:
 		h.Renderer.ServerError(w, r, err)

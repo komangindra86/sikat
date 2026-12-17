@@ -1,7 +1,7 @@
 # SIKAT — Rancangan Database
 
 > Status: **sesuai implementasi (PHASE 9).** Sumber kebenaran skema adalah migrasi
-> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00028); dokumen ini
+> goose di folder [`migrations/`](../migrations) (00001–00012, 00015–00029); dokumen ini
 > menjelaskan maksud & aturannya. `schema-draft.sql` adalah rancangan PHASE 0
 > (referensi sejarah; perbedaan dicatat di §0). Diagram relasi: [`ERD.md`](ERD.md).
 
@@ -25,6 +25,7 @@
 | 00015_uniform_codes | Kode lama diseragamkan ke format otomatis (UNT/RNG/BDG/KAT/ALS/SPR/PRK); `legacy_codes` (kode sebelum diseragamkan); `pending_reasons.requires_note` |
 | 00017_lapor_per_bidang | QR jenis `GLOBAL` (satu yang aktif, `active_global`); `it_categories.reporter_help` (penjelasan bidang untuk pelapor); jenis gangguan Mutu, hak akses, dan "Lainnya (bidang)"; `lapor_per_bidang_lama` (untuk Down) |
 | 00018_pegawai_dari_simrs | Tabel `employees` dihapus (nama pegawai diambil dari API pegawai SIMRS); jejak integrasi pegawai dihapus dan `EMPLOYEE` dibuang dari `entity_type` tabel integrasi. Down membuat ulang tabel kosong |
+| 00029_alasan_tunda_bawaan | Data saja: bila tidak ada `pending_reasons` aktif, alasan bawaan diaktifkan kembali/ditambah (kode ALS-NN berikutnya, `number_sequences` ikut naik). Down tidak mengubah data |
 | 00028_kajian_link | `proposals.link` VARCHAR(500) NULL: tautan pendukung kajian (http/https, opsional). Down menghapus kolom |
 | 00027_lampiran_pdf | CHECK `chk_attachments_mime` menerima `application/pdf` selain foto. Down gagal bila sudah ada lampiran PDF (data tidak dihapus otomatis) |
 | 00026_realisasi_kajian | `proposals.realization` (PLANNED/PARTIAL/DELIVERED/DONE, dihitung aplikasi dari rincian barang), tabel `proposal_items` (barang yang diminta: jumlah diminta, datang, diserahkan; CHECK datang ≤ diminta, diserahkan ≤ datang) dan `proposal_item_logs` (catatan barang datang/diserahkan: jumlah, tanggal, keterangan, pencatat). Down menghapus kedua tabel dan kolom status |
@@ -132,7 +133,7 @@ Tabel dari master prompt (✓) dan tambahan yang diperlukan (＋) beserta alasan
 
 | Tabel | | Isi | Integritas penting |
 |---|:-:|---|---|
-| `internal_activities` | ✓ | Kegiatan non-tiket | `duration_minutes` generated; CHECK selesai ≥ mulai; status DONE wajib hasil. Boleh dihapus pembuatnya (anggota & lampiran ikut dihapus, diaudit) kecuali sudah dirujuk `asset_maintenance_histories` (append-only) |
+| `internal_activities` | ✓ | Kegiatan non-tiket | `duration_minutes` generated; CHECK selesai ≥ mulai; status DONE wajib hasil. Boleh dihapus pembuatnya atau Kepala Instalasi (anggota & lampiran ikut dihapus, diaudit) kecuali sudah dirujuk `asset_maintenance_histories` (append-only) |
 | `activity_members` | ✓ | Pelaksana & pendukung | UNIQUE generated → satu pelaksana utama |
 
 ### 2.7 Notifikasi

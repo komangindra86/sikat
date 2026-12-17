@@ -108,6 +108,9 @@ type Entity struct {
 	Search      []string
 	HasActive   bool
 	TracksSync  bool // memiliki kolom source/local_modified_at
+	// KeepOneActive: minimal satu baris harus tetap aktif (mis. alasan tunda wajib
+	// dipilih saat menunda tiket). Menonaktifkan/menghapus baris aktif terakhir ditolak.
+	KeepOneActive bool
 	// UniqueFields memetakan nama index unik → kolom dan pesan error.
 	UniqueFields map[string]UniqueRule
 	// CheckFields memetakan nama CHECK constraint → kolom dan pesan error.

@@ -135,7 +135,7 @@ func TestUniformCodesMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016", "00015"} {
+	for _, v := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016", "00015"} {
 		if _, err := m.Down(ctx); err != nil {
 			t.Fatalf("down %s: %v", v, err)
 		}
@@ -278,7 +278,7 @@ func TestBidangFungsiMigration(t *testing.T) {
 	}
 	// down00016 membatalkan 00026 s.d. 00017 lebih dulu (migrasi terbaru) lalu 00016.
 	down00016 := func() error {
-		for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016"} {
+		for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017", "00016"} {
 			got, err := m.Down(ctx)
 			if err != nil {
 				return err
@@ -448,7 +448,7 @@ func TestLaporPerBidangMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -471,7 +471,7 @@ func TestLaporPerBidangMigration(t *testing.T) {
 	if n := testutil.Count(t, db, `SELECT COUNT(*) FROM ticket_categories WHERE name LIKE 'Lainnya (%' AND is_active`); n != 6 {
 		t.Fatalf("setelah up lagi, jenis Lainnya per bidang = %d, harus 6", n)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018", "00017"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s kedua: %s %v", want, got, err)
 		}
@@ -502,7 +502,7 @@ func TestPegawaiDariSimrsMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019", "00018"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -564,7 +564,7 @@ func TestStokSparepartMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020", "00019"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -611,7 +611,7 @@ func TestLisensiMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022", "00021", "00020"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -634,6 +634,9 @@ func TestKajianMigration(t *testing.T) {
 	m, err := database.NewMigrator(db, mfs)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
 	}
 	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00028") {
 		t.Fatalf("down 00028: %s %v", got, err)
@@ -711,7 +714,7 @@ func TestRuanganSimrsMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023", "00022"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023", "00022"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -738,7 +741,7 @@ func TestAmprahZoomMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024", "00023"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024", "00023"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -787,7 +790,7 @@ func TestFormPerJenisMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"00028", "00027", "00026", "00025", "00024"} {
+	for _, want := range []string{"00029", "00028", "00027", "00026", "00025", "00024"} {
 		if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, want) {
 			t.Fatalf("down %s: %s %v", want, got, err)
 		}
@@ -840,6 +843,9 @@ func TestKepalaInstalasiMigration(t *testing.T) {
 	m, err := database.NewMigrator(db, mfs)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
 	}
 	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00028") {
 		t.Fatalf("down 00028: %s %v", got, err)
@@ -894,6 +900,9 @@ func TestRealisasiKajianMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
+	}
 	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00028") {
 		t.Fatalf("down 00028: %s %v", got, err)
 	}
@@ -914,7 +923,7 @@ func TestRealisasiKajianMigration(t *testing.T) {
 
 // Lampiran PDF diterima oleh constraint jenis file; Down mengembalikan batasan foto saja.
 func TestLampiranPDFMigration(t *testing.T) {
-	db := testutil.DB(t) // sudah Up, termasuk 00028
+	db := testutil.DB(t) // sudah Up, termasuk 00029
 	ctx := context.Background()
 	clause := func() string {
 		var c string
@@ -932,6 +941,9 @@ func TestLampiranPDFMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
+	}
 	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00028") {
 		t.Fatalf("down 00028: %s %v", got, err)
 	}
@@ -948,7 +960,7 @@ func TestLampiranPDFMigration(t *testing.T) {
 
 // Tautan kajian: kolom link opsional; Down menghapus kolom.
 func TestKajianLinkMigration(t *testing.T) {
-	db := testutil.DB(t) // sudah Up, termasuk 00028
+	db := testutil.DB(t) // sudah Up, termasuk 00029
 	ctx := context.Background()
 	col := func() int {
 		return testutil.Count(t, db, `SELECT COUNT(*) FROM information_schema.COLUMNS
@@ -962,6 +974,9 @@ func TestKajianLinkMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
+	}
 	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00028") {
 		t.Fatalf("down 00028: %s %v", got, err)
 	}
@@ -970,5 +985,48 @@ func TestKajianLinkMigration(t *testing.T) {
 	}
 	if _, err := m.Up(ctx); err != nil {
 		t.Fatalf("up 00028 lagi: %v", err)
+	}
+}
+
+// Alasan tunda bawaan dipulihkan hanya bila tidak ada alasan aktif.
+func TestAlasanTundaBawaanMigration(t *testing.T) {
+	db := testutil.DB(t) // sudah Up, termasuk 00029
+	ctx := context.Background()
+	mfs, _ := fs.Sub(sikat.MigrationsFS, "migrations")
+	m, err := database.NewMigrator(db, mfs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	active := func() int { return testutil.Count(t, db, `SELECT COUNT(*) FROM pending_reasons WHERE is_active = TRUE`) }
+	before := active()
+	if got, err := m.Down(ctx); err != nil || !strings.HasPrefix(got, "00029") {
+		t.Fatalf("down 00029: %s %v", got, err)
+	}
+	// Masih ada alasan aktif → Up tidak mengubah apa pun.
+	if _, err := m.Up(ctx); err != nil || active() != before {
+		t.Fatalf("up dengan alasan aktif tidak mengubah data: %d → %d %v", before, active(), err)
+	}
+	// Semua alasan nonaktif, satu alasan bawaan terhapus → dipulihkan dan ditambah.
+	if _, err := m.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE pending_reasons SET is_active = FALSE`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DELETE FROM pending_reasons WHERE label = 'Menunggu vendor'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Up(ctx); err != nil {
+		t.Fatalf("up 00029: %v", err)
+	}
+	if n := active(); n != 5 {
+		t.Fatalf("lima alasan bawaan aktif kembali, dapat %d", n)
+	}
+	var code string
+	if err := db.QueryRow(`SELECT code FROM pending_reasons WHERE label = 'Menunggu vendor'`).Scan(&code); err != nil || code != "ALS-06" {
+		t.Fatalf("alasan yang hilang ditambah dengan kode berikutnya: %q %v", code, err)
+	}
+	if testutil.Count(t, db, `SELECT COUNT(*) FROM pending_reasons WHERE label = 'Lainnya' AND requires_note`) != 1 {
+		t.Fatal("Lainnya tetap wajib keterangan")
 	}
 }

@@ -14,6 +14,19 @@ import (
 // ErrInUse dikembalikan saat data tidak bisa dihapus karena sudah dipakai.
 var ErrInUse = errors.New("Data ini sudah dipakai data lain sehingga tidak dapat dihapus. Nonaktifkan saja.")
 
+// ErrLastActive: entitas KeepOneActive harus menyisakan minimal satu baris aktif.
+var ErrLastActive = errors.New("Minimal harus ada satu data aktif. Tambahkan atau aktifkan data lain lebih dulu.")
+
+// lastActive: baris id adalah satu-satunya baris aktif pada entitas KeepOneActive.
+func lastActive(ctx context.Context, tx *sql.Tx, e *Entity, id int64, isActive bool) (bool, error) {
+	if !e.KeepOneActive || !isActive {
+		return false, nil
+	}
+	var others int
+	err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+e.Table+" WHERE is_active = TRUE AND id <> ? FOR UPDATE", id).Scan(&others)
+	return others == 0, err
+}
+
 // Service berisi aturan bisnis master data.
 type Service struct {
 	db    *sql.DB
@@ -234,6 +247,13 @@ func (s *Service) SetActive(ctx context.Context, e *Entity, id int64, active boo
 		if before.IsActive == active {
 			return nil
 		}
+		if !active {
+			if last, err := lastActive(ctx, tx, e, id, before.IsActive); err != nil {
+				return err
+			} else if last {
+				return ErrLastActive
+			}
+		}
 		if err := s.repo.setActive(ctx, tx, e, id, active, now, e.TracksSync && before.Source != "LOCAL"); err != nil {
 			return err
 		}
@@ -259,6 +279,11 @@ func (s *Service) Delete(ctx context.Context, e *Entity, id int64) error {
 		}
 		if e.TracksSync && before.Source != "LOCAL" {
 			return ErrInUse
+		}
+		if last, err := lastActive(ctx, tx, e, id, before.IsActive); err != nil {
+			return err
+		} else if last {
+			return ErrLastActive
 		}
 		if err := s.repo.delete(ctx, tx, e, id); err != nil {
 			return err

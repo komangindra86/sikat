@@ -101,6 +101,13 @@
   {{if $a.Pend}}
   <details class="card" {{if eq $d.Open "pend"}}open{{end}}>
     <summary class="card-body cursor-pointer font-bold text-warn">⏸ Tunda</summary>
+    {{if not $d.PendingReasons}}
+    <div class="border-t border-border p-4 text-sm" role="alert">
+      <p class="font-bold text-warn">Tiket belum dapat ditunda: belum ada alasan tunda yang aktif.</p>
+      <p class="mt-1 text-muted-foreground">Admin IT atau Kepala Instalasi perlu menambah atau mengaktifkan alasan di Master Data › Alasan Tunda.</p>
+      {{if $p.User.Can "master.manage"}}<a class="btn btn-secondary mt-3" href="/app/master/pending-reasons">Buka Alasan Tunda</a>{{end}}
+    </div>
+    {{else}}
     <form method="post" action="/app/tickets/{{$t.ID}}/pend" class="space-y-4 border-t border-border p-4" novalidate>
       {{template "csrf" $csrf}}
       <fieldset>
@@ -117,6 +124,7 @@
       </div>
       <button type="submit" class="btn btn-secondary" data-busy-text="Menyimpan…">Tunda tiket</button>
     </form>
+    {{end}}
   </details>
   {{end}}
 

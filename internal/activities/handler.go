@@ -30,7 +30,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/", h.list)
 	r.Get("/attachments/{aid}", h.attachment)
 	r.Get("/{id}", h.detail)
-	r.Post("/{id}/delete", h.delete) // hanya pembuat (dicek di service)
+	r.Post("/{id}/delete", h.delete) // pembuat atau Kepala Instalasi (dicek di service)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireCreate)
 		r.Get("/new", h.newForm)
@@ -268,7 +268,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	err := h.Service.Delete(r.Context(), reqctx.UserFrom(r.Context()), a.ID)
 	switch {
 	case errors.Is(err, ErrForbidden):
-		h.Renderer.Error(w, r, http.StatusForbidden, "Hanya pembuat kegiatan yang dapat menghapusnya.")
+		h.Renderer.Error(w, r, http.StatusForbidden, "Hanya pembuat kegiatan atau Kepala Instalasi yang dapat menghapusnya.")
 	case errors.Is(err, ErrInDeviceHistory):
 		h.Renderer.Redirect(w, r, "/app/activities/"+strconv.FormatInt(a.ID, 10), "error", err.Error())
 	case err != nil:

@@ -130,7 +130,7 @@ var Entities = []*Entity{
 				Help: "Petugas harus menulis keterangan saat memilih alasan ini (mis. \"Lainnya\")."},
 			sortField(),
 		},
-		OrderBy: "sort_order, label", Search: []string{"code", "label"}, HasActive: true,
+		OrderBy: "sort_order, label", Search: []string{"code", "label"}, HasActive: true, KeepOneActive: true,
 		UniqueFields: map[string]UniqueRule{
 			"uq_pending_reasons_code": {"code", "Kode alasan sudah dipakai."},
 		},

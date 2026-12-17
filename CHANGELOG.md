@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## Belum dirilis
 
+### Diperbaiki
+- **Tunda tiket tanpa pilihan alasan** (migrasi `00029_alasan_tunda_bawaan`): bila semua alasan di Master Data › Alasan Tunda nonaktif atau terhapus, form Tunda tampil tanpa pilihan padahal alasan wajib, sehingga tiket tidak bisa ditunda.
+  - Migrasi memulihkan lima alasan bawaan bila tidak ada satu pun alasan aktif: alasan yang ada diaktifkan kembali, yang hilang ditambah dengan kode berikutnya. Bila masih ada alasan aktif, data tidak diubah.
+  - Alasan tunda aktif terakhir kini tidak dapat dinonaktifkan atau dihapus.
+  - Bila daftar alasan tetap kosong, form Tunda menampilkan penjelasan dan tautan ke Master Data › Alasan Tunda (untuk Admin IT dan Kepala Instalasi).
+
 ### Ditambahkan
 - **Tiket saya memuat semua tiket yang diambil**: yang masih ditangani maupun yang sudah selesai. Pilihan **Semua**, **Belum selesai**, dan **Sudah selesai** menampilkan jumlahnya masing-masing.
   - Tiket yang masih ditangani tampil lebih dulu, lalu tiket yang sudah selesai (terbaru di atas).
@@ -15,7 +21,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
   - Status layanan kritis mengikuti lokasi baru. SLA tiket aktif dihitung ulang.
   - Prioritas tidak berubah otomatis; ubah lewat **Ubah prioritas** bila perlu.
   - Tiket yang dibatalkan tidak bisa dikoreksi. Tiket yang sudah ditutup hanya bisa dikoreksi oleh koordinator atau Kepala.
-- **Hapus kegiatan**: pembuat kegiatan dapat menghapus kegiatannya (tombol **Hapus** di detail kegiatan, dengan konfirmasi).
+- **Hapus kegiatan**: pembuat kegiatan dan Kepala Instalasi dapat menghapus kegiatan (tombol **Hapus** di detail kegiatan, dengan konfirmasi).
   - Anggota dan lampirannya ikut terhapus. Penghapusan tercatat di jejak audit.
   - Kegiatan yang sudah tercatat di riwayat perangkat (kegiatan selesai yang terkait perangkat) tidak dapat dihapus, karena riwayat perangkat tidak boleh dihapus. Ubah statusnya menjadi **Dibatalkan**; entri riwayatnya ikut dibatalkan.
 - **Tautan kajian** (migrasi `00028_kajian_link`): kajian dapat menyertakan satu tautan, mis. e-katalog, Google Drive, atau dokumen pendukung daring.

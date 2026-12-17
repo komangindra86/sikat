@@ -29,7 +29,7 @@ Instalasi server: DEPLOYMENT.md.
 
 | Role | Dapat |
 |---|---|
-| Kepala Instalasi IT | **Semua fitur**: beranda seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas (satu-satunya role yang melihat kegiatan semua petugas), maintenance, laporan, SLA, perangkat, input **kajian kebutuhan**, dan semua hak Admin IT. Dapat diberi kompetensi bidang dan dipilih sebagai anggota tim tiket |
+| Kepala Instalasi IT | **Semua fitur**: beranda seluruh bidang, semua tiket (ambil, kerjakan, ambil alih, ubah prioritas, batal), kegiatan semua petugas (satu-satunya role yang melihat dan dapat menghapus kegiatan semua petugas), maintenance, laporan, SLA, perangkat, input **kajian kebutuhan**, dan semua hak Admin IT. Dapat diberi kompetensi bidang dan dipilih sebagai anggota tim tiket |
 | Admin IT | Akun, master data, QR, konfigurasi (SLA, prioritas, notifikasi), backup, jejak audit, laporan semua |
 | Koordinator IT | Semua tiket (fokus bidangnya), ambil alih/prioritas/batal/tutup/koreksi lokasi tiket bidangnya, SLA, perangkat sering rusak, laporan semua. Kegiatan: hanya yang ia buat atau ikuti |
 | Petugas IT | Antrean dan **Tiket saya** (semua tiket yang pernah diambil, selesai maupun belum), koreksi lokasi tiket yang ditanganinya, kegiatan sendiri (hapus kegiatan yang dibuatnya), laporan pribadi |
@@ -49,7 +49,7 @@ Instalasi server: DEPLOYMENT.md.
 | Master Data › Bidang | **Penjelasan untuk pelapor**: contoh masalah dengan bahasa sehari-hari, tampil di form lapor saat pelapor memilih bagian. |
 | Master Data › Jenis Gangguan | Pilihan bahasa awam untuk pelapor + bidang + prioritas bawaan. Pelapor memilih bidang dulu, lalu jenis gangguannya. "Lainnya (bidang)" untuk masalah di luar daftar per bidang; "Lainnya" menuju bidang **Triase**. Centang pertanyaan yang berkaitan: dampak & yang terdampak, perangkat pengganti, sejak kapan, perangkat, foto. Pertanyaan yang tidak dicentang disembunyikan di form lapor dan Catat tiket; tanpa dampak = permintaan layanan (prioritas Rendah). |
 | Master Data › Aturan Prioritas | Aturan berurutan (dampak, cakupan, perangkat pengganti, layanan kritis). Uji di *Uji aturan*. |
-| Master Data › Alasan Tunda | Termasuk tanda "Menghentikan SLA" |
+| Master Data › Alasan Tunda | Termasuk tanda "Menghentikan SLA". Minimal satu alasan harus tetap aktif (petugas wajib memilih alasan saat menunda tiket) |
 | Master Data › Template Tindakan | Teks tindakan siap pakai petugas |
 | Master Data › Sparepart | Nama, satuan, dan **stok** (tanpa harga). Stok berkurang saat petugas mencatat sparepart terpakai dan kembali bila entrinya dibatalkan; pemakaian melebihi stok ditolak. Isi stok saat barang masuk. |
 | Master Data › Kebijakan SLA & Kalender Kerja | Target respons/penyelesaian per prioritas (bisa khusus bidang/jenis/unit), jam kerja, hari libur |
